@@ -34,9 +34,9 @@ Until the OTP is verified, `signin()` only keeps the request in that browser's s
 
 The remember cookie lifetime comes from `auth.session.remember_lifetime`. If that setting is absent, the default is `2592000` seconds (30 days).
 
-On sign-out, the adapter deletes the session user and regenerates the session ID if a user is signed in, then clears the stored remember token and deletes the cookie. It also does this when the session no longer holds the user, for example after the session expired, so signing out always ends the browser's remember-me. `signout()` returns `true` only when it ended a signed-in session.
+On sign-out, the adapter deletes the session user and regenerates the session ID if a user is signed in, then clears the stored remember token and deletes the cookie. It also does this when the session holds no user, for example after the session expired, so signing out always ends the browser's remember-me. `signout()` returns `true` only when it ended a signed-in session.
 
-A remember cookie that no longer works is deleted when `user()` reads it: one that cannot be decrypted, for example after `APP_KEY` was changed with `php qt core:key`, and one whose token no user has, for example after the user was deleted. The visitor is then not remembered. A valid cookie that is refused while an OTP is pending is kept, see [Two-factor caveat](#two-factor-caveat).
+A remember cookie that cannot sign anyone in is deleted when `user()` reads it: one that cannot be decrypted, for example after `APP_KEY` was changed with `php qt core:key`, and one whose token no user has, for example after the user was deleted. The visitor is then not remembered. A valid cookie that is refused while an OTP is pending is kept, see [Two-factor caveat](#two-factor-caveat).
 
 ### When the settings are read
 
