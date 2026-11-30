@@ -43,6 +43,7 @@ Failure cases that throw `CryptorException::invalidCipher()` include:
 - IV generation failure
 - `openssl_encrypt(...)` returning `false`
 - missing `::` separator after outer decode
+- an IV whose length is not the one the cipher expects (16 bytes for `aes-256-cbc`), checked before `openssl_decrypt(...)` runs
 - `openssl_decrypt(...)` returning `false`
 
 ### Practical consequences
