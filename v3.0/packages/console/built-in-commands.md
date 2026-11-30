@@ -105,6 +105,7 @@ Contract:
 - the `--length` option controls the byte count before hex encoding
 - the stored key is therefore twice the numeric length in visible characters
 - if `APP_KEY` already exists and is non-empty, the command asks before replacing it unless `--yes` is passed
+- a replaced key makes remember-me cookies encrypted with the old key unreadable; they are deleted on the next visit and remembered users sign in again (see [Remember-me behavior](../auth/adapters.md#remember-me-behavior))
 
 ### `install:debugbar`
 
