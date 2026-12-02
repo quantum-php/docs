@@ -194,7 +194,31 @@ Remembered users then sign in once more, with their OTP.
 
 **A new session ID after the sign-in.** `verifyOtp()` and a sign-in through the remember cookie give the session a new ID, as `signin()` without two-factor authentication already did. The session data is kept, so code that does not store the session ID itself needs no change.
 
-### 13. Check the upgrade
+### 13. Choose the environment with `APP_ENV`
+
+3.2 chooses the environment from `--env` on a `php qt` command, then `APP_ENV` from the web server, the container or the shell, then `app_env` in `shared/config/env.php`, then `production`. See [Choosing the environment](advanced-features/environment.md#choosing-the-environment).
+
+**Move away from `shared/config/env.php`.** The file still works, after `--env` and `APP_ENV`, but it is deprecated and will be removed in 3.3.0. In debug mode, while it exists, every request and every `php qt` command logs a deprecation warning. To move:
+
+1. Delete `shared/config/env.php`. A project whose file says `production` needs nothing else: without `APP_ENV` the environment is `production` and `.env` is loaded.
+2. Where the project runs in another environment, set `APP_ENV` there, see [Setting `APP_ENV` on a server](advanced-features/environment.md#setting-app_env-on-a-server). On your own machine, `--env` does the same for one command: `php qt serve --env=local`.
+3. In a project created from the starter project, the tests chose `testing` through `tests/_root/shared/config/env.php`. Delete that file too and set `APP_ENV` in `phpunit.xml`:
+
+```xml
+<php>
+    <env name="APP_ENV" value="testing" force="true"/>
+</php>
+```
+
+`force="true"` keeps the tests on `testing` even when your shell sets another `APP_ENV`.
+
+**Check whether `APP_ENV` is already set.** A web server, container or CI job that already sets `APP_ENV` for another tool now chooses the Quantum environment too: with `APP_ENV=prod`, the application looks for `.env.prod` and stops with "The file `.env.prod` not found." Remove the variable there, or set it to the environment the project should run in.
+
+**`core:env` creates the file of the chosen environment.** It always created `.env`. In a project whose `shared/config/env.php` names `staging`, and without `APP_ENV`, `php qt core:env` now creates `.env.staging`. To create `.env`, delete `shared/config/env.php` first, or pass `--env=production`.
+
+**Commands with their own `env` option.** `--env` is a global option of every `php qt` command. A command of your own that declares an `env` option with another definition stops with `An option named "env" already exists.` Rename that option.
+
+### 14. Check the upgrade
 
 Update the dependencies and run the checks you already use:
 
