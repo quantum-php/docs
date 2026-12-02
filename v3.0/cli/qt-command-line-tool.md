@@ -190,7 +190,7 @@ The same holds for any other environment: `php qt core:env --env=staging` runs w
 
 Your own commands are registered last ([step 5](#5-app-commands-are-registered)), after the point where the boot stops, so `php qt list` shows only the framework's commands and running one of yours reports the environment error. Which framework commands can run without the environment is set with `CliCommand::$requiresEnvironment`, which `core:env` sets to `false`.
 
-Without a working `.env` the application name is not read from your config, so `php qt list` shows it as `UNKNOWN`.
+Without a working `.env` the application name is not read from your config, so the first line of `php qt list` says `Console Tool` instead of your application's name and version.
 
 ## In one sentence
 
