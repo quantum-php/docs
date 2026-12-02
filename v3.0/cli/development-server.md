@@ -18,6 +18,8 @@ Once the server starts, Quantum will show the local address where the app is ava
 
 Open that address in your browser to test the project.
 
+To run the server in another environment, pass `--env`: `php qt serve --env=staging` serves the project with `.env.staging`. See [Choosing the environment](../advanced-features/environment.md#choosing-the-environment).
+
 ## Why this command matters
 
 This command is important for more than just convenience.

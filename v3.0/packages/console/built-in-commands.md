@@ -18,6 +18,7 @@ Behavior you can rely on:
 - it checks up to 50 ports total
 - `--open` tries to open the resolved URL in the default browser
 - invalid ports below `1` or above `65535` throw an error
+- the server runs in the command's environment: it starts with the current environment variables and `APP_ENV` set to the chosen environment, so `php qt serve --env=staging` serves pages with `.env.staging`
 
 Caveat: if your requested port is busy, the command may start on a later port instead of failing immediately.
 
@@ -78,26 +79,31 @@ Caveat: the built-in type name is `asserts`, not `assets`.
 
 ### `core:env`
 
-Copies `.env.example` to `.env`.
+Copies `.env.example` to the env file of the chosen environment: `.env` for `production`, `.env.<name>` for any other environment.
 
 ```bash
 php qt core:env
 php qt core:env --yes
+php qt core:env --env=staging
 ```
 
 Contract:
 
 - the command requires `.env.example` in the project base directory
-- if `.env` already exists, the command asks before overwriting unless `--yes` is passed
+- it creates the file the application would load, with the environment chosen as for every command: `--env`, then `APP_ENV`, then `app_env` in `shared/config/env.php`, then `production` (see [Choosing the environment](../../advanced-features/environment.md#choosing-the-environment)); an empty `--env=` counts as not given
+- if that file already exists, the command asks before overwriting unless `--yes` is passed, and the question names the file
 - both files are looked up in the project base directory, not in the folder you run the command from, so the question appears wherever you start it
+- an environment name that contains `/`, `\`, `..` or a null byte stops the command with "The environment name `<name>` is not valid." and nothing is written
+- it runs while the chosen file is still missing, which is when it is needed
 
 ### `core:key`
 
-Generates a random application key and stores it in `.env`.
+Generates a random application key and stores it in the env file of the chosen environment: `.env`, or `.env.<name>` with `--env` or `APP_ENV`.
 
 ```bash
 php qt core:key
 php qt core:key --length=32 --yes
+php qt core:key --env=staging
 ```
 
 Contract:
