@@ -1,6 +1,6 @@
 # Environment Contracts
 
-`Quantum\Environment\Environment` implements `Quantum\Environment\Contracts\EnvironmentInterface`, which declares its public methods: `setMutable()`, `load()`, `getAppEnv()`, the five `is...()` checks, `getValue()`, `getBool()`, `getInt()`, `hasKey()`, `getRow()` and `updateRow()`. The `environment()` helper still returns the `Environment` class.
+`Quantum\Environment\Environment` implements `Quantum\Environment\Contracts\EnvironmentInterface`, which declares its public methods: `setMutable()`, `load()`, `getAppEnv()`, the five `is...()` checks, `getValue()`, `getBool()`, `getInt()`, `hasKey()`, `getRow()` and `updateRow()`. The `environment()` helper still returns the `Environment` class, which adds three public methods outside the interface: `setAppEnv()`, `resolveAppEnv()` and `getEnvFileName()`.
 
 Beyond the interface, the package has a few strong code-level contracts.
 
@@ -40,11 +40,27 @@ The `.env` readers and the config readers differ on purpose. A `.env` file is ou
 
 This is not a reload API. It is a first-load-only initializer.
 
+## Environment selection contract
+
+The order in which `load()` chooses the environment name is explained in [Choosing the environment](../../advanced-features/environment.md#choosing-the-environment). Three methods let code take part in that choice:
+
+```php
+public function setAppEnv(string $appEnv): Environment;
+public function resolveAppEnv(): string;
+public function getEnvFileName(string $appEnv): string;
+```
+
+- `setAppEnv()` sets the name to load, ahead of `APP_ENV` and `shared/config/env.php`, `production` included. It must be called before `load()`; after `load()` it throws `EnvException::environmentAlreadyLoaded()`. The console boot calls it with the value of `--env`.
+- `resolveAppEnv()` returns the name `load()` uses: the one given with `setAppEnv()`, else `APP_ENV`, else `app_env` in `shared/config/env.php`, else `production`. It neither loads nor checks the name. After `load()` it returns the loaded name.
+- `getEnvFileName()` returns the file of a name: `.env` for `production`, `.env.<name>` otherwise. It throws `EnvException::invalidEnvironmentName()` for an empty name and for one that contains `/`, `\`, `..` or a null byte.
+
+`php qt core:env` uses `resolveAppEnv()` and `getEnvFileName()` to create the file of the environment the application loads.
+
 ## File existence contract
 
 After choosing the target file name, `Environment::load()` checks `file_exists(...)` on `App::getBaseDir() . DS . $envFile`.
 
-If the file is missing, it throws `EnvException::fileNotFound($envFile)`. The same exception is thrown first when `shared/config/env.php` is missing.
+If the file is missing, it throws `EnvException::fileNotFound($envFile)`. A missing `shared/config/env.php` is not an error: without it and without `APP_ENV`, the environment is `production`.
 
 The package does not silently skip missing environment files.
 
@@ -71,7 +87,7 @@ The environment predicate helpers are exact string comparisons:
 - `isTesting()` checks for `testing`
 - `isLocal()` checks for `local`
 
-Any other `app_env` string is still accepted by `load()`, but all five helpers return `false`.
+Any other valid environment name is still accepted by `load()`, but all five helpers return `false`. Before `load()`, and while no name is set, they report `production`.
 
 ## `Server` accessor contracts
 
@@ -127,10 +143,12 @@ Examples:
 
 ## Error contract
 
-The package defines three local exception factories in `EnvException`:
+The package defines five local exception factories in `EnvException`:
 
 - `environmentImmutable()`
 - `environmentNotLoaded()`
+- `environmentAlreadyLoaded()`, raised by `setAppEnv()` after `load()`
+- `invalidEnvironmentName()`, raised by `getEnvFileName()`, and so by `load()`, for a name that is not safe as part of a file name
 - `invalidValue()`, raised by `getInt()` and `env_int()` for text that is not a whole number
 
 It also calls `fileNotFound(...)`, inherited from the shared base exception layer, when the selected `.env` file is absent, and from `updateRow()` when the file cannot be read or the replacement fails.

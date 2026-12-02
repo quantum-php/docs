@@ -30,7 +30,7 @@ The package is built from these parts:
 - `Env::TESTING`
 - `Env::LOCAL`
 
-These constants are convenience values. `Environment::load()` still accepts any `app_env` string and uses it directly when building the file name.
+These constants are convenience values. `Environment::load()` accepts any environment name that is safe as part of a file name and uses it directly when building the file name.
 
 ## What the package is good for
 
@@ -39,7 +39,9 @@ These constants are convenience values. `Environment::load()` still accepts any 
 `Environment` reads one file from `App::getBaseDir()`:
 
 - production -> `.env`
-- any other `app_env` value -> `.env.<app_env>`
+- any other environment name -> `.env.<name>`
+
+The name comes from `--env` on a `php qt` command, `APP_ENV`, the deprecated `shared/config/env.php`, or `production`, in that order; see [Choosing the environment](../../advanced-features/environment.md#choosing-the-environment).
 
 Loaded values are stored on the `Environment` instance in `$envContent`. Reads after that come from memory, not by re-reading the file.
 
