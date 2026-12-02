@@ -79,7 +79,7 @@ Caveat: the built-in type name is `asserts`, not `assets`.
 
 ### `core:env`
 
-Copies `.env.example` to the env file of the chosen environment: `.env` for `production`, `.env.<name>` for any other environment.
+Copies `.env.example` to the file of the chosen environment: `.env` for `production`, `.env.<name>` for any other environment.
 
 ```bash
 php qt core:env
@@ -98,7 +98,7 @@ Contract:
 
 ### `core:key`
 
-Generates a random application key and stores it in the env file of the chosen environment: `.env`, or `.env.<name>` with `--env` or `APP_ENV`.
+Generates a random application key and stores it in the file of the chosen environment: `.env`, or `.env.<name>` with `--env` or `APP_ENV`.
 
 ```bash
 php qt core:key

@@ -181,7 +181,7 @@ The migrate command also supports:
 
 These commands help prepare the local project environment.
 
-`core:env` copies `.env.example` to the env file of the chosen environment: `.env`, or `.env.staging` with `--env=staging`.
+`core:env` copies `.env.example` to the file of the chosen environment: `.env`, or `.env.staging` with `--env=staging`.
 
 `core:key` generates an `APP_KEY` and writes it into that same file.
 

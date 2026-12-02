@@ -127,7 +127,7 @@ php qt core:env
 From the upstream `EnvCommand`, this command:
 
 - checks for `.env.example`
-- copies `.env.example` to the env file of the chosen environment: `.env`, or `.env.<name>` with `--env` or `APP_ENV` (see [`core:env`](../packages/console/built-in-commands.md#coreenv))
+- copies `.env.example` to the file of the chosen environment: `.env`, or `.env.<name>` with `--env` or `APP_ENV` (see [`core:env`](../packages/console/built-in-commands.md#coreenv))
 - can ask for confirmation before overwriting that file
 
 So this is also part of the generation story, because it creates a real project file needed for local setup.
