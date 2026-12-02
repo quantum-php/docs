@@ -73,7 +73,7 @@ These include commands such as:
 
 ### 4. Quantum loads the project
 
-Then Quantum loads what commands usually rely on: `.env`, the app config, and the error handler. It also names the console application from `app.name` and `app.version`.
+Then Quantum loads what commands usually rely on: the environment file (`.env`, or `.env.<name>` for the environment chosen with `--env` or `APP_ENV`), the app config, and the error handler. It also names the console application from `app.name` and `app.version`.
 
 ### 5. App commands are registered
 
@@ -158,6 +158,19 @@ this is roughly what happens:
 
 The same pattern applies to other commands.
 
+## Running a command in another environment
+
+Every `qt` command accepts `--env`, which names the environment the command runs in:
+
+```bash
+php qt migration:migrate --env=staging
+php qt route:list --env=staging
+```
+
+The option can also come before the command name, and as `--env staging`. The command then loads `.env.staging` instead of `.env`. Without `--env`, the command uses `APP_ENV` and then the project's default, as described in [Choosing the environment](../advanced-features/environment.md#choosing-the-environment).
+
+Because `--env` is a global option of `qt`, a command of your own should not declare its own `env` option: when the two definitions differ, Symfony Console stops with `An option named "env" already exists.`
+
 ## Commands without a working environment
 
 Picture a fresh clone of a project: there is no `.env` yet, and the first thing you run is:
@@ -172,6 +185,8 @@ That command creates `.env` from `.env.example`, so it has to work exactly when 
 - Every other command stops right away with the error of the environment file, for example ``The file `.env` not found.`` or ``Failed to parse dotenv file``, instead of failing later with a confusing one.
 
 Once `.env` works again, for example after `php qt core:env --yes` has recreated it from `.env.example`, every command runs as usual.
+
+The same holds for any other environment: `php qt core:env --env=staging` runs while `.env.staging` does not exist yet, and creates it.
 
 Your own commands are registered last ([step 5](#5-app-commands-are-registered)), after the point where the boot stops, so `php qt list` shows only the framework's commands and running one of yours reports the environment error. Which framework commands can run without the environment is set with `CliCommand::$requiresEnvironment`, which `core:env` sets to `false`.
 

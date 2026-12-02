@@ -17,16 +17,24 @@ Before reads work, the shared `Environment` instance must be initialized:
 
 ```text
 Environment::load()
-  -> require <base>/shared/config/env.php (EnvException if missing)
-  -> read app_env from it
-  -> choose .env or .env.<app_env> (EnvException if missing)
+  -> resolveAppEnv(): the first of
+       the name given with setAppEnv()
+       APP_ENV from getenv(), then $_SERVER
+       app_env in <base>/shared/config/env.php (deprecated; the file may be missing)
+       production
+  -> getEnvFileName(): .env or .env.<name> (EnvException if the name is not valid)
+  -> EnvException if that file is missing
   -> Dotenv::createArrayBacked(...)->load()
   -> cache loaded values in $envContent
 ```
 
+`setAppEnv()` is how `--env` gets in. In the console boot, `ResolveEnvironmentStage` reads `--env` from the command line, hands it to `setAppEnv()` before `load()`, and registers the loaded `Environment` in the container. `LoadEnvironmentStage`, which runs next, then loads that registered instance instead of creating a second one, so the console reads the `.env` file once. A web request has no `--env`, so its name comes from `APP_ENV` onward.
+
+`APP_ENV` is read from the real environment of the process only. The loaded `.env` values never reach `getenv()` or `$_SERVER`, so an `APP_ENV` line inside a `.env` file has no effect on the choice.
+
 ## How `Environment` is organised
 
-`Environment` implements `EnvironmentInterface` and loads the `.env` file itself: it holds the state, `setMutable()`, `load()` and the private methods that pick and parse the file. Reading and writing each have their own trait in `Quantum\Environment\Traits`:
+`Environment` implements `EnvironmentInterface` and loads the `.env` file itself: it holds the state, `setMutable()`, `load()`, the public `setAppEnv()`, `resolveAppEnv()` and `getEnvFileName()` that choose the file, and the private methods that check and parse it. Reading and writing each have their own trait in `Quantum\Environment\Traits`:
 
 - `AppEnvTrait`: `getAppEnv()` and the `is...()` checks
 - `ReadTrait`: the readers `getValue()`, `getBool()`, `getInt()`, `hasKey()` and `getRow()`
@@ -38,7 +46,7 @@ Environment::load()
 
 - `$loaded` prevents reloading after the first successful load
 - `$envContent` stores the loaded key/value map
-- `$appEnv` stores the selected environment name
+- `$appEnv` stores the selected environment name: `null` until `setAppEnv()` or `load()` sets it, and `getAppEnv()` reports `production` while it is `null`
 
 Practical effect:
 
@@ -48,14 +56,14 @@ Practical effect:
 
 ## File selection model
 
-`Environment::load()` defaults to production when `app_env` is missing from the loaded config.
+`Environment::load()` uses `production` when no source gives a name. An empty `--env` or `APP_ENV`, and an `app_env` that is empty or not text, count as not set.
 
 Selection logic is literal:
 
 - `production` -> `.env`
 - anything else -> `.env.<value>`
 
-There is no validation that `app_env` matches one of the `Env` constants.
+The name only has to be safe as part of a file name: `getEnvFileName()` rejects an empty name and one that contains `/`, `\`, `..` or a null byte. There is no check that it matches one of the `Env` constants.
 
 ## Mutation model
 
