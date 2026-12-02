@@ -218,7 +218,38 @@ Remembered users then sign in once more, with their OTP.
 
 **Commands with their own `env` option.** `--env` is a global option of every `php qt` command. A command of your own that declares an `env` option with another definition stops with `An option named "env" already exists.` Rename that option.
 
-### 14. Check the upgrade
+### 14. Modules generated from the demo or Toolkit templates
+
+A module generated from the `DemoWeb` or `Toolkit` template before 3.2 keeps its own copy of the routes and views, so it keeps deleting and signing out through `GET` links. In 3.2 these templates register those routes with `post()`, and the pages send a form instead of following a link. Bring an older module in line by hand, or move its own changes into a module generated from the 3.2 template.
+
+Find the routes to change:
+
+```bash
+grep -rnE "get\('[^']*(delete|signout)" modules/*/src/routes
+```
+
+In a `DemoWeb` module:
+
+1. In `src/routes/routes.php`, register `my-posts/delete`, `my-posts/delete-image`, `comments/delete` and `signout` with `$route->post(...)`.
+2. Turn the sign-out link in `src/Views/partials/navbar.php` and `src/Views/partials/sidebar.php`, and the "Yes" button of `src/Views/post/partials/modal.php`, into forms with `method="post"` that send the `csrf-token` field, as the other forms do:
+
+   ```php
+   <form method="post" action="<?php echo base_url(true) . '/' . current_lang() ?>/signout">
+       <input type="hidden" name="csrf-token" value="<?php echo csrf_token() ?>"/>
+       <button type="submit"><?php _t('auth.signout'); ?></button>
+   </form>
+   ```
+
+3. In the module's `custom.js`, set the delete URL as the form's action: `$('#modal-confirm').attr('action', ...)` instead of `attr('href', ...)`.
+4. The `Editor` middleware runs on the delete routes too, and validated the post form on every `POST` request, so it would reject a delete. In `src/Middlewares/Editor.php`, validate only for the create and amend actions:
+
+   ```php
+   if (in_array(current_action(), ['create', 'amend'], true)) {
+   ```
+
+In a `Toolkit` module, register `email/delete/[:any]` and `database/delete` with `$route->post(...)`, turn the "Delete" button of `src/Views/partials/delete-modal.php` into a form with `method="post"` and the `csrf-token` field, and set the form's action in the module's `toolkit.js`.
+
+### 15. Check the upgrade
 
 Update the dependencies and run the checks you already use:
 

@@ -44,7 +44,7 @@ A route group can also share middleware:
 ```php
 $route->group('auth', function ($route) {
     $route->get('my-posts', 'PostManagementController', 'myPosts');
-    $route->get('signout', 'AuthController', 'signout');
+    $route->post('signout', 'AuthController', 'signout');
 })->middlewares(['Auth']);
 ```
 
