@@ -27,6 +27,8 @@ This guide summarizes the changes to make when you upgrade a Quantum project. It
 
 **No action needed:** `Pipeline`, `MatchedRoute` and `RouteFinder` are `readonly` classes now; they are `final`, so nothing extends them.
 
+**No action needed:** Composer loads the framework's helper functions, such as `config()` and `env()`, with `vendor/autoload.php` now, so they exist before the app boots. The boot still loads your `helpers` folder and the modules' `helpers` folders, after the framework's helpers. See [Web boot order](packages/app/architecture.md#web-boot-order).
+
 ### 2. The JWT key must be long enough
 
 `firebase/php-jwt` 7 rejects a signing key that is shorter than the algorithm's hash: 32 bytes for `HS256`, the default of `Quantum\Jwt\JwtToken`. The JWT authentication signs with `APP_KEY`, so with a shorter key every sign-in fails with `Provided key is too short`.
