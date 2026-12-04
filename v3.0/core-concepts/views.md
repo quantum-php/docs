@@ -141,10 +141,10 @@ So a Quantum page is not just HTML content, it can also pull in CSS and JavaScri
 
 Quantum also includes view cache support.
 
-Project-level view cache configuration lives in:
+Its settings come from the `view_cache` config. The ResourceCache package brings a default, so an application needs no file for it. To change the values, publish the default and edit the copy in `shared/config/view_cache.php`:
 
-```text
-shared/config/view_cache.php
+```bash
+php qt config:publish ResourceCache
 ```
 
 From the framework code, if view cache is enabled, rendered layout output can be cached by route URI.
@@ -159,20 +159,20 @@ That matters because it shows Quantum is trying to make default rendering safer,
 
 ## Renderer configuration
 
-Project-level view renderer configuration lives in:
-
-```text
-shared/config/view.php
-```
-
-The project skeleton currently defines:
+The renderer settings come from the `view` config. The Renderer package brings a default that defines:
 
 - a default renderer of `html`
 - Twig-related configuration options as well
 
-That does not mean Twig is always installed. In the current framework, Twig is an optional renderer dependency, while the starter project defaults to the built-in HTML renderer.
+That does not mean Twig is always installed. In the current framework, Twig is an optional renderer dependency, while the default config uses the built-in HTML renderer.
 
-This suggests Quantum is designed to support more than one rendering mode, even if the default project uses the HTML renderer first.
+To switch renderers or change the Twig options, publish the default and edit the copy in `shared/config/view.php`:
+
+```bash
+php qt config:publish Renderer
+```
+
+See [Package Defaults](../advanced-features/configuration.md#package-defaults) for how the framework picks between your file and the default.
 
 ## Practical view
 
