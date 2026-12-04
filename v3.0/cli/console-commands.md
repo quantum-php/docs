@@ -30,6 +30,7 @@ The core framework provides:
   - `core:key`
   - `install:toolkit`
   - `cache:clear`
+  - `config:publish`
   - `install:openapi`
   - `cron:run` (See [Cron Scheduling](#cron-scheduling))
   - `install:debugbar`
@@ -186,6 +187,22 @@ These commands help prepare the local project environment.
 `core:key` generates an `APP_KEY` and writes it into that same file.
 
 See [Creating the file of an environment](../advanced-features/environment.md#creating-the-file-of-an-environment) for both together.
+
+## Package config
+
+- `config:publish`
+
+Ten framework packages bring a default config file, and the application needs a file of its own only to change it (see [Package Defaults](../advanced-features/configuration.md#package-defaults)). `config:publish` copies a package's default into the application, ready to edit:
+
+```bash
+php qt config:publish Session
+php qt config:publish Session --module=Web
+php qt config:publish Session -y
+```
+
+- The argument is the package's folder name in the framework, such as `Cache`, `Session` or `ResourceCache`. Letter case does not matter, so `session` works too. A package without a default config is reported as an error.
+- Without `--module`, the files go to `shared/config`. With `--module=Web` (or `-m Web`), they go to `modules/Web/config`, and the module must exist.
+- When a file is already there, the command stops with an error and copies nothing, so a file you edited is not lost by accident. Add `-y` (`--yes`) to overwrite it.
 
 ## Asset publishing and maintenance
 
