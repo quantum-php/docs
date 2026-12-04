@@ -6,8 +6,8 @@ Config sits between the PHP config files and the rest of the framework.
 
 1. Create a `Setup` object that names a PHP config file.
 2. Call `load()`, `import()` or `importIfExists()` on `Config`.
-3. Config resolves the file path from the application base directory: the module's file first, then the `shared/` fallback (see [Path resolution](../../advanced-features/configuration.md#path-resolution-table)).
-4. Config requires the PHP file, which returns an array. A missing file throws `ConfigException` (`importIfExists()` returns `false` instead).
+3. Config resolves the file path: the module's file first, then the `shared/` fallback, both from the application base directory, then the package's default file when the `Setup` names one (see [Path resolution](../../advanced-features/configuration.md#path-resolution-table)). The first file found wins.
+4. Config requires the PHP file, which returns an array. When no file is found, it throws `ConfigException` (`importIfExists()` returns `false` instead).
 5. Config stores the result in one in-memory data container.
 
 After that, reads come from memory through `get()`, `has()`, and `all()`. `getBool()` and `getInt()` read through `get()` and convert the value on the way out.
@@ -76,6 +76,16 @@ That means:
 `import()` only protects the top-level section name.
 
 If `app` has already been imported, importing another file with filename `app` fails before merge. The package does not compare nested keys one by one.
+
+## Why the package default comes last
+
+`Config` knows no package. Each package passes its own default file in the `Setup` it imports with, for example in `CacheFactory`:
+
+```php
+config()->import(new Setup('config', 'cache', defaultFile: dirname(__DIR__) . DS . 'config' . DS . 'cache.php'));
+```
+
+The default is read only when the application has no file of its own, so an application file always wins, and it is never merged with the default. See [Package Defaults](../../advanced-features/configuration.md#package-defaults) for the list.
 
 ## Practical design consequence
 

@@ -40,6 +40,20 @@ The package only performs collision checks when the setup filename is truthy.
 
 In practice, treat a non-empty filename as required for `import()`. It gives you predictable access paths and the intended collision guard.
 
+## Default file contract
+
+Framework packages use `defaultFile` to name the config file they ship. An application changes a default by publishing it into its own config folder instead (see [Package Defaults](../../advanced-features/configuration.md#package-defaults)).
+
+```php
+new Setup('config', 'cache', defaultFile: '/path/to/package/config/cache.php');
+```
+
+- `defaultFile` is the fifth constructor argument of `Setup`, `null` by default; `setDefaultFile()` and `getDefaultFile()` set and read it
+- it is used only when neither the module's file nor the `shared/` file exists
+- the path is used as given, not resolved from the application base directory
+- a `defaultFile` that does not exist counts as no file: `load()` and `import()` throw, `importIfExists()` returns `false`
+- the file found first is loaded whole; it is never merged with the default
+
 ## Optional import contract
 
 ```php
@@ -130,7 +144,7 @@ $section->getInt('port'); // 6379
 
 ## Failure behavior
 
-- a missing file in `load()` or `import()` raises `ConfigException` with the `Setup` exception message (by default ``File `<pathPrefix>/<fileName>` not found!``)
+- a missing file in `load()` or `import()` (no module, `shared/` or default file) raises `ConfigException` with the `Setup` exception message (by default ``File `<pathPrefix>/<fileName>` not found!``)
 - duplicate imported section names raise `ConfigException`
 - `getInt()` raises `ConfigException::invalidValue()` for a value that is not a whole number
 - `getBool()` and `getInt()` without a default raise `ConfigException::missingKey()` for a key that is not set
