@@ -88,8 +88,52 @@ When loading configurations, the framework resolves file locations using the fol
 | :--- | :--- | :--- |
 | **1. Module Path** | `modules/{module}/{pathPrefix}/{fileName}.php` (`{pathPrefix}/{fileName}.php` under the base directory when there is no module) | Preserves case |
 | **2. Shared Fallback** | `shared/{lower(pathPrefix)}/{fileName}.php` | `pathPrefix` is forced to lowercase |
+| **3. Package Default** | the `defaultFile` of the `Setup`, when one is given | Used as given |
 
-Both paths are relative to the application base directory, and the shared fallback is always on. When neither file exists, `load()` and `import()` throw a `ConfigException`, and `importIfExists()` returns `false`.
+The first two paths are relative to the application base directory, and the shared fallback is always on. The first file found is used, and the others are not read. When none of them exists, `load()` and `import()` throw a `ConfigException`, and `importIfExists()` returns `false`.
+
+## Package Defaults
+
+A new application does not need a config file for every package. Ten framework packages bring their own default config, and use it whenever the application has no file of the same name:
+
+| Config | Package | Default file in the framework |
+| :--- | :--- | :--- |
+| `cache` | Cache | `src/Cache/config/cache.php` |
+| `captcha` | Captcha | `src/Captcha/config/captcha.php` |
+| `fs` | Storage | `src/Storage/config/fs.php` |
+| `lang` | Lang | `src/Lang/config/lang.php` |
+| `logging` | Logger | `src/Logger/config/logging.php` |
+| `mailer` | Mailer | `src/Mailer/config/mailer.php` |
+| `rate_limit` | RateLimit | `src/RateLimit/config/rate_limit.php` |
+| `session` | Session | `src/Session/config/session.php` |
+| `view` | Renderer | `src/Renderer/config/view.php` |
+| `view_cache` | ResourceCache | `src/ResourceCache/config/view_cache.php` |
+
+The default files live under `vendor/quantum/framework`. Do not edit them there: Composer replaces them on the next update.
+
+### Change a default
+
+Publish the package's default into the application, then edit the copy:
+
+```bash
+php qt config:publish Session
+```
+
+The command writes `shared/config/session.php`, and from then on the application reads its own file. To change the values for one module only, publish into that module:
+
+```bash
+php qt config:publish Session --module=Web
+```
+
+This writes `modules/Web/config/session.php`, which applies to the `Web` module. The other modules keep using `shared/config` or the default. The command's options are listed under [Package config](../cli/console-commands.md#package-config).
+
+### Your file replaces the default
+
+The framework reads one file per config: the application's file when there is one, the default otherwise. The two are not merged, so a key you delete from your copy is gone, not taken from the default. Start from the published copy and change only the values you need.
+
+### Configs without a default
+
+`app`, `auth`, `cors`, `database` and `modules` have no package default. A new project brings `app`, `cors`, `database` and `modules` in `shared/config`, and `auth` comes with the modules that use it.
 
 ## What to read next
 

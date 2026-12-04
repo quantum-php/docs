@@ -36,9 +36,7 @@ That means module views override shared views automatically when both files exis
 
 If you do not request an adapter explicitly, the factory reads `view.default` from the framework view config.
 
-The package imports that config lazily on first use, so most applications can start rendering without a manual setup step as long as `config/view.php` contains a valid default.
-
-In the current starter project, `view.default` is `html`.
+The package imports that config lazily on first use. It brings a default `view` config of its own, so an application can render without any setup step; there, `view.default` is `html`. To change it, see [Package Defaults](../../advanced-features/configuration.md#package-defaults).
 
 ## Basic example
 

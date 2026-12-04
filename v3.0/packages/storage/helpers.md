@@ -9,8 +9,8 @@ function fs(?string $adapter = null): FileSystem
 Use this as the standard entry point.
 
 ```php
-fs()->put(storage_dir() . '/app.log', 'ready');
-$content = fs()->get(storage_dir() . '/app.log');
+fs()->put(base_dir() . '/notes.txt', 'ready');
+$content = fs()->get(base_dir() . '/notes.txt');
 ```
 
 Pick an adapter explicitly only when needed:

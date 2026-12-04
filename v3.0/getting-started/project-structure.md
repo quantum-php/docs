@@ -103,7 +103,7 @@ This is one of the most important directories in the project. It contains shared
 
 In the current project skeleton, it includes areas such as:
 
-- `shared/config/` for application configuration
+- `shared/config/` for application configuration: only the files the application provides or changes, since several framework packages bring a default of their own (see [Package Defaults](../advanced-features/configuration.md#package-defaults))
 - `shared/Commands/` for CLI command classes
 - `shared/Models/` for application models
 - `shared/Services/` for service-layer logic

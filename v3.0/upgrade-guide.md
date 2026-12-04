@@ -251,7 +251,23 @@ In a `DemoWeb` module:
 
 In a `Toolkit` module, register `email/delete/[:any]` and `database/delete` with `$route->post(...)`, turn the "Delete" button of `src/Views/partials/delete-modal.php` into a form with `method="post"` and the `csrf-token` field, and set the form's action in the module's `toolkit.js`.
 
-### 15. Check the upgrade
+### 15. Packages bring their own config
+
+In 3.2, ten packages ship a default config file and use it when the application has none: `cache`, `captcha`, `fs`, `lang`, `logging`, `mailer`, `rate_limit`, `session`, `view` and `view_cache`. See [Package Defaults](advanced-features/configuration.md#package-defaults).
+
+**An existing application needs no change.** Its files in `shared/config` and in the modules are still read first, and a file of its own replaces the default as a whole.
+
+**Optional: delete the files you never changed.** A new project no longer carries these files, and yours can go too when its values match the framework's. Compare before you delete, for example:
+
+```bash
+diff shared/config/session.php vendor/quantum/framework/src/Session/config/session.php
+```
+
+When you need the file again, `php qt config:publish Session` copies the default back, see [Package config](cli/console-commands.md#package-config). Keep a file whose values you changed.
+
+**Dropbox and Google Drive need their token service.** With `fs.default` set to `dropbox` or `gdrive`, the file system now stops with "Could not load config `fs.<adapter>.service` properly." when `fs.dropbox.service` or `fs.gdrive.service` is empty. Set it to the class of your token service; in a project created from the starter project, `shared/config/fs.php` already names one.
+
+### 16. Check the upgrade
 
 Update the dependencies and run the checks you already use:
 
