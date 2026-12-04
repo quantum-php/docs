@@ -95,7 +95,7 @@ The framework's own helpers, such as `config()`, `env()` and `event()`, are not 
 4. `PrepareRequestStage`: resolves the Lang package (translations load on first use) and sets up the view cache when it is enabled
 5. `DispatchRequestStage`: middleware wraps the route dispatch or the cached response lookup
 
-`SendResponseStage` is the closing stage: it appends the CORS headers, sends the response, and clears the request's route and input state, also when sending fails. It runs after a stop too, so the `204` and the not-found response are sent the same way.
+`SendResponseStage` is the closing stage: it adds the CORS headers through the [Cors package](../cors/overview.md), sends the response, and clears the request's route and input state, also when sending fails. It runs after a stop too, so the `204` and the not-found response are sent the same way.
 
 ## Console boot order
 

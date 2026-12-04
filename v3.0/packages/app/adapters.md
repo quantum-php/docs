@@ -34,7 +34,7 @@ A few web behaviors are worth planning for:
 - `OPTIONS` requests short-circuit to `204 No Content`
 - missing routes return a not-found response instead of throwing
 - view cache is consulted before route dispatch when `ViewCache` is enabled
-- CORS headers are loaded from `config/cors` on first response send
+- every response gets its CORS headers from the [Cors package](../cors/overview.md) when it is sent
 - request state is flushed after the response is sent
 
 ## Console adapter
