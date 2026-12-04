@@ -74,6 +74,9 @@
   * [Adapters](v3.0/packages/captcha/adapters.md)
   * [Contracts](v3.0/packages/captcha/contracts.md)
   * [Usage](v3.0/packages/captcha/usage.md)
+* Cors
+  * [Overview](v3.0/packages/cors/overview.md)
+  * [Usage](v3.0/packages/cors/usage.md)
 * Csrf
   * [Overview](v3.0/packages/csrf/overview.md)
   * [Contracts](v3.0/packages/csrf/contracts.md)
