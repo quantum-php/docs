@@ -192,7 +192,7 @@ See [Creating the file of an environment](../advanced-features/environment.md#cr
 
 - `config:publish`
 
-Ten framework packages bring a default config file, and the application needs a file of its own only to change it (see [Package Defaults](../advanced-features/configuration.md#package-defaults)). `config:publish` copies a package's default into the application, ready to edit:
+Eleven framework packages bring a default config file, and the application needs a file of its own only to change it (see [Package Defaults](../advanced-features/configuration.md#package-defaults)). `config:publish` copies a package's default into the application, ready to edit:
 
 ```bash
 php qt config:publish Session

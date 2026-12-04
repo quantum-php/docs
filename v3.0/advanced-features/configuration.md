@@ -94,12 +94,13 @@ The first two paths are relative to the application base directory, and the shar
 
 ## Package Defaults
 
-A new application does not need a config file for every package. Ten framework packages bring their own default config, and use it whenever the application has no file of the same name:
+A new application does not need a config file for every package. Eleven framework packages bring their own default config, and use it whenever the application has no file of the same name:
 
 | Config | Package | Default file in the framework |
 | :--- | :--- | :--- |
 | `cache` | Cache | `src/Cache/config/cache.php` |
 | `captcha` | Captcha | `src/Captcha/config/captcha.php` |
+| `cors` | Cors | `src/Cors/config/cors.php` |
 | `fs` | Storage | `src/Storage/config/fs.php` |
 | `lang` | Lang | `src/Lang/config/lang.php` |
 | `logging` | Logger | `src/Logger/config/logging.php` |
@@ -133,7 +134,7 @@ The framework reads one file per config: the application's file when there is on
 
 ### Configs without a default
 
-`app`, `auth`, `cors`, `database` and `modules` have no package default. A new project brings `app`, `cors`, `database` and `modules` in `shared/config`, and `auth` comes with the modules that use it.
+`app`, `auth`, `database` and `modules` have no package default. A new project brings `app`, `database` and `modules` in `shared/config`, and `auth` comes with the modules that use it.
 
 ## What to read next
 

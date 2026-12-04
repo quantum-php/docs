@@ -6,6 +6,7 @@ bcmath
 [Cc]allables?
 [Cc]aptchas?
 [Cc]hainable
+Cors
 [Cc]ryptor
 [Cc]srf
 datetime
@@ -37,6 +38,7 @@ PHPDoc
 PHPMailer
 PHPStan
 PHPUnit
+[Pp]reflights?
 preformatted
 redis
 rehydrates

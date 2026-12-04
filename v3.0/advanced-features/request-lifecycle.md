@@ -21,7 +21,7 @@ Follow one request, `GET /dashboard`, from the browser to the response:
 4. The route matched, so Quantum detects the language and prepares the view cache.
 5. The route's middleware runs, for example `Auth`. It can let the request through or answer itself.
 6. If the page is in the view cache, that copy is the response. Otherwise the controller action runs.
-7. The response is sent with the CORS headers from `config/cors`.
+7. The response is sent with the [CORS headers](../packages/cors/overview.md).
 
 Each of these steps is a stage in a pipeline. The stage names and their exact order are listed in [App Architecture](../packages/app/architecture.md#web-boot-order), and the events each step dispatches for your own listeners are in [Hooking into the running app](../packages/app/architecture.md#hooking-into-the-running-app).
 
@@ -89,7 +89,7 @@ That output becomes the response sent back to the browser or client.
 
 ## 7. The client receives the final result
 
-After processing is complete, Quantum adds the CORS headers from `config/cors`, sends the final response back to the requester, and clears the request state.
+After processing is complete, Quantum adds the CORS headers, sends the final response back to the requester, and clears the request state.
 
 That might mean:
 

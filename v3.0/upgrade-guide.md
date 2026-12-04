@@ -253,7 +253,7 @@ In a `Toolkit` module, register `email/delete/[:any]` and `database/delete` with
 
 ### 15. Packages bring their own config
 
-In 3.2, ten packages ship a default config file and use it when the application has none: `cache`, `captcha`, `fs`, `lang`, `logging`, `mailer`, `rate_limit`, `session`, `view` and `view_cache`. See [Package Defaults](advanced-features/configuration.md#package-defaults).
+In 3.2, eleven packages ship a default config file and use it when the application has none: `cache`, `captcha`, `cors`, `fs`, `lang`, `logging`, `mailer`, `rate_limit`, `session`, `view` and `view_cache`. See [Package Defaults](advanced-features/configuration.md#package-defaults). The `cors` file also takes new keys, see the next section.
 
 **An existing application needs no change.** Its files in `shared/config` and in the modules are still read first, and a file of its own replaces the default as a whole.
 
@@ -267,7 +267,54 @@ When you need the file again, `php qt config:publish Session` copies the default
 
 **Dropbox and Google Drive need their token service.** With `fs.default` set to `dropbox` or `gdrive`, the file system now stops with "Could not load config `fs.<adapter>.service` properly." when `fs.dropbox.service` or `fs.gdrive.service` is empty. Set it to the class of your token service; in a project created from the starter project, `shared/config/fs.php` already names one.
 
-### 16. Check the upgrade
+### 16. `cors.php` takes options instead of header names
+
+In 3.2, CORS has its own [Cors package](packages/cors/overview.md), and `cors.php` takes options instead of header names as keys. A `cors.php` in the old format stops every request with:
+
+```text
+The CORS option `Access-Control-Allow-Origin` is not supported.
+```
+
+Find the files to change. Modules generated from the `DefaultApi` or `DemoApi` template before 3.2 have one too:
+
+```bash
+grep -rl "Access-Control-" shared/config modules/*/config
+```
+
+**Delete a file that allowed every origin.** The `cors.php` of the starter project and of the API templates sent `*` for the origin, and the package default answers browsers the same way. A new project and the 3.2 API templates no longer create one.
+
+**Otherwise move each header to its option:**
+
+| Old key | Option |
+| :--- | :--- |
+| `Access-Control-Allow-Origin` | `allowed_origins`, a list: `['*']` or the origins |
+| `Access-Control-Allow-Methods` | `allowed_methods`, a list |
+| `Access-Control-Allow-Headers` | `allowed_headers`, a list |
+| `Access-Control-Expose-Headers` | `exposed_headers`, a list |
+| `Access-Control-Max-Age` | `max_age` |
+| `Access-Control-Allow-Credentials` | `supports_credentials`, which needs a list of origins, not `*` |
+
+For example:
+
+```php
+// Before
+return [
+    'Access-Control-Allow-Origin' => 'https://app.example.com',
+    'Access-Control-Allow-Methods' => 'GET, POST',
+    'Access-Control-Allow-Credentials' => true,
+];
+
+// After
+return [
+    'allowed_origins' => ['https://app.example.com'],
+    'allowed_methods' => ['GET', 'POST'],
+    'supports_credentials' => true,
+];
+```
+
+Keep the file in `shared/config`: a module's `cors.php` is not used for preflights, which is where browsers read the allowed methods and headers. [Cors usage](packages/cors/usage.md) explains each option.
+
+### 17. Check the upgrade
 
 Update the dependencies and run the checks you already use:
 
