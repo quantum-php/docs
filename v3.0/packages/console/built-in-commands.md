@@ -1,6 +1,6 @@
 # Console Built-in Commands
 
-The Console package ships the framework commands used for common local development and project maintenance tasks.
+The Console package ships the framework commands used for common local development and project maintenance tasks. When one of them reports an error, it exits with status `1`, so scripts can rely on the status (see [Exit status contract](contracts.md#exit-status-contract)).
 
 ## Local development
 
@@ -37,6 +37,7 @@ Contract:
 - closure routes are shown as `Closure`
 - controller routes are shown as `Controller@action`
 - long action names are shortened in the table output
+- a configured module without routes, such as a disabled one, prints "The module has no routes" and exits with status `0`; a module that is not configured is an error, "The module is not found"
 
 ## Cron and cache maintenance
 
@@ -54,7 +55,9 @@ Contract:
 - `--task` runs one named task instead of the full due-task scan
 - `--path` overrides the configured cron directory
 - `--force` bypasses normal lock protection
-- the command prints execution counts for total, executed, skipped, locked, and failed tasks
+- a full run prints execution counts for total, executed and skipped tasks, and for locked and failed tasks when there are any
+- a failed task makes the command exit with status `1`, with or without `--task`; a locked or not yet due task does not
+- a cron error, such as an unknown task name, also exits with status `1`
 
 ### `cache:clear`
 
@@ -71,7 +74,9 @@ Contract:
 - at least one of `--all`, `--type`, or `--module` is required
 - valid cache types are `views` and `asserts`
 - module matching uses configured module names
-- missing cache directories are reported as errors
+- the cache is always cleared on the local disk, whatever the default storage is
+- a cache directory that does not exist yet is not an error: the command says there is nothing to clear and exits with status `0`, so a first deploy goes through
+- it is an error when the cache path is a file or a link without a target, or when its parent folder is missing or cannot be entered
 
 Caveat: the built-in type name is `asserts`, not `assets`.
 
@@ -174,6 +179,8 @@ Contract:
 - default direction is `up`
 - `down` asks for confirmation before rollback
 - `--step` limits how many migrations to apply or revert
+- "Nothing to migrate" exits with status `0`, so a deploy without new migrations goes through
+- a wrong direction, an unsupported database driver, or a migration class that does not extend `Migration` exits with status `1`
 
 ## Version output
 

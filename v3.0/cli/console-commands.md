@@ -280,7 +280,7 @@ That includes:
 - `info()` for success/info output
 - `comment()` for neutral notes
 - `question()` for question-style output
-- `error()` for errors
+- `error()` for errors, which also makes the command exit with status `1` (see [Exit status contract](../packages/console/contracts.md#exit-status-contract))
 - `confirm()` for yes/no confirmation
 
 This makes command code easier to read than manually working with raw Symfony Console output everywhere.
@@ -317,6 +317,8 @@ When `cron:run` is invoked, the `CronManager`:
     - **Acquire/Release**: Prevents concurrent execution of the same task.
 3. **Run Statistics**: Returns an array of execution statistics including `total`, `executed`, `skipped`, `failed`, and `locked` task counts.
 4. **Bypass**: Use `--force` with `cron:run` to bypass lock acquisition and release.
+
+A failed task makes `cron:run` exit with status `1`; see [`cron:run`](../packages/console/built-in-commands.md#cronrun).
 
 *Note: The scheduler requires a system-level crontab entry to trigger `php qt cron:run` periodically.*
 

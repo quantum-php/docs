@@ -71,21 +71,21 @@ The helper methods write formatted lines directly to Symfony output:
 - `info()` green/info-style line
 - `comment()` comment-style line
 - `question()` question-style line
-- `error()` error-style line
+- `error()` error-style line, which also marks the command as failed (see [Exit status contract](#exit-status-contract))
 
 The package does not buffer or structure output for later inspection.
 
-## Exit-status caveat
+## Exit status contract
 
-`CliCommand::execute()` always returns Symfony's success code after `exec()` finishes.
+A deploy script or a CI job only sees the exit status, so a command that reports an error also fails the process.
 
-That means:
-
-- printing an error does not automatically fail the process
-- returning early from `exec()` still exits successfully
-- commands that need a hard failure must throw or terminate explicitly
-
-This matters for automation: do not assume every printed failure message produces a non-zero shell exit code.
+- a run in which `exec()` calls `error()` exits with status `1`
+- a run without such a call exits with status `0`, including an early `return` after `info()` or `comment()`
+- `error()` does not stop the command: `return` after it when nothing else should run
+- each run starts clean, so a command object that failed once can succeed the next time
+- use `comment()` for a warning that must not fail the command
+- an exception thrown from `exec()` fails the process too
+- when a command runs another command's `run()` method, it gets that command's status back and decides itself what to do with it; a failure there does not fail the caller
 
 ## Discovery contract
 
