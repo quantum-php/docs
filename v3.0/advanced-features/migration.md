@@ -101,6 +101,8 @@ These commands apply only when the active database driver is:
 
 They do not run against `sleekdb`.
 
+A failed migration run makes `php qt` exit with a non-zero status, so a deploy script can stop; see [`migration:migrate`](../packages/console/built-in-commands.md#migrationmigrate-direction).
+
 ## MigrationManager Responsibilities
 
 - Loads migration files and determines which migrations need applying or rolling back.
