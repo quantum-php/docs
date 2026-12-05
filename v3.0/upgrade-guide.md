@@ -314,7 +314,18 @@ return [
 
 Keep the file in `shared/config`: a module's `cors.php` is not used for preflights, which is where browsers read the allowed methods and headers. [Cors usage](packages/cors/usage.md) explains each option.
 
-### 17. Check the upgrade
+### 17. `php qt` commands exit with status 1 on errors
+
+A command that reports an error with `error()` now exits with status `1`, so a deploy script or CI job stops where it used to carry on.
+
+- In your own commands, use `comment()` for a message that should not fail the command.
+- A script that must continue after a failed command has to allow the status.
+- The built-in commands report these as errors, for example a failed task in `cron:run`, a failed `migration:migrate` run, or `install:debugbar` when the toolbar files are already published.
+- "Nothing to migrate" and a cache directory that does not exist yet still exit with `0`.
+
+See the [Exit status contract](packages/console/contracts.md#exit-status-contract).
+
+### 18. Check the upgrade
 
 Update the dependencies and run the checks you already use:
 
