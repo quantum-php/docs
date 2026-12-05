@@ -75,6 +75,9 @@ Contract:
 - valid cache types are `views` and `asserts`
 - module matching uses configured module names
 - the cache is always cleared on the local disk, whatever the default storage is
+- hidden files, such as `.htaccess`, are removed from the folders being cleared; hidden files and folders directly in the cache directory, such as `.gitkeep`, are kept
+- a link to a folder inside a cleared folder, a Windows junction included, is removed and its target stays as it is; the folder you clear may itself be a link
+- with `--all` or `--type`, a folder that cannot be read stops the command with `Unable to read the directory: <path>` and status `1`; what was removed before that stays removed
 - a cache directory that does not exist yet is not an error: the command says there is nothing to clear and exits with status `0`, so a first deploy goes through
 - it is an error when the cache path is a file or a link without a target, or when its parent folder is missing or cannot be entered
 
