@@ -42,7 +42,7 @@ The migration runner only accepts these drivers from the active database config:
 - `pgsql`
 - `sqlite`
 
-This package does not run against `sleekdb` or other non-relational adapters.
+This package does not run against `sleekdb` or other non-relational adapters. On each of the three, the schema builder writes that database's SQL; see [Databases](../database/schema-builder.md#databases).
 
 ## Important constraints
 

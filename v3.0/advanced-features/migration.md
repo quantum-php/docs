@@ -99,7 +99,7 @@ These commands apply only when the active database driver is:
 - `pgsql`
 - `sqlite`
 
-They do not run against `sleekdb`.
+They do not run against `sleekdb`. The tables are created with the SQL of the connected database; see [Databases](../packages/database/schema-builder.md#databases) for what differs on SQLite and PostgreSQL.
 
 A failed migration run makes `php qt` exit with a non-zero status, so a deploy script can stop; see [`migration:migrate`](../packages/console/built-in-commands.md#migrationmigrate-direction).
 
