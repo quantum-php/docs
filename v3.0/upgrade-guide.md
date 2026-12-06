@@ -325,7 +325,19 @@ A command that reports an error with `error()` now exits with status `1`, so a d
 
 See the [Exit status contract](packages/console/contracts.md#exit-status-contract).
 
-### 18. Check the upgrade
+### 18. Migrations on SQLite and PostgreSQL
+
+`php qt migration:migrate` now creates tables on SQLite and PostgreSQL: the schema builder writes each database's own SQL. See [Databases](packages/database/schema-builder.md#databases) for what differs, and for the changes to an existing table that still need MySQL.
+
+**Migrations need no change.** Only code that builds the schema SQL itself does:
+
+- `Quantum\Database\Traits\TableTrait` is removed, with its methods such as `createTableSql()` and `composeColumn()`. A class that used it, or that extended `Table` to change its SQL, implements `Quantum\Database\Contracts\SchemaDialectInterface` or extends one of the dialects in `Quantum\Database\Schemas\Dialects` instead.
+- `new Table($name)` still writes MySQL SQL. For another database, pass its dialect: `new Table($name, new SqliteDialect())`.
+- `TableFactory` throws a `DatabaseException` when the connection's `driver` has no dialect; `mysql`, `sqlite` and `pgsql` have one.
+
+**PostgreSQL connects with a `charset`.** It must be a PostgreSQL encoding name such as `utf8`; MySQL's `utf8mb4` is refused. See [Connection behavior](packages/database/adapters.md#connection-behavior).
+
+### 19. Check the upgrade
 
 Update the dependencies and run the checks you already use:
 
@@ -338,7 +350,7 @@ composer phpstan
 Then look for the names this part replaced. Each hit is a section above:
 
 ```bash
-grep -rnF -e 'Generator::scan(' -e '@dataProvider' -e 'verbose=' -e 'setHierarchy(' -e 'getHierarchy(' -e 'Config\Traits\ValueTrait' -e 'ConfigFileTrait' -e '->all()->' -e 'Environment\Traits\ValueTrait' -e 'EnvFileTrait' shared modules helpers tests phpunit.xml
+grep -rnF -e 'Generator::scan(' -e '@dataProvider' -e 'verbose=' -e 'setHierarchy(' -e 'getHierarchy(' -e 'Config\Traits\ValueTrait' -e 'ConfigFileTrait' -e '->all()->' -e 'Environment\Traits\ValueTrait' -e 'EnvFileTrait' -e 'TableTrait' shared modules helpers tests phpunit.xml
 grep -rnE "new Setup\([^,]+,[^,]+, *(true|false)" shared modules helpers tests
 grep -rnE -e "->(getBool|getInt)\('[^']+'\)" shared modules helpers tests
 grep -nE '^[A-Z0-9_]+= *$' .env
