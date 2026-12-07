@@ -87,6 +87,17 @@ These methods power `Database::execute()`, `Database::query()`, and the schema b
 - `leftJoin(string $table, array $constraint, ?string $tableAlias = null)`
 - `rightJoin(string $table, array $constraint, ?string $tableAlias = null)`
 
+## `SchemaDialectInterface`
+
+`Quantum\Database\Contracts\SchemaDialectInterface` writes the SQL of a `Table` for one database. The framework's dialects are `MysqlDialect`, `SqliteDialect` and `PgsqlDialect` in `Quantum\Database\Schemas\Dialects`; see [Databases](schema-builder.md#databases).
+
+- `createTable(Table $table): array`
+- `alterTable(Table $table): array`
+- `renameTable(Table $table): string`
+- `dropTable(Table $table): string`
+
+`createTable()` and `alterTable()` return the statements in the order they run, an empty array when there is nothing to do. `Table::save()` runs each statement on its own, because a prepared query runs only the first of several statements.
+
 ## Error surface
 
 The package mostly raises `DatabaseException` for adapter/config/operator failures:
@@ -94,6 +105,8 @@ The package mostly raises `DatabaseException` for adapter/config/operator failur
 - unsupported adapter key
 - unsupported query operator
 - missing or incorrect database config
+- a `driver` without a schema dialect, when `TableFactory` builds a `Table`
+- a `FULLTEXT` or `SPATIAL` key on SQLite or PostgreSQL, which have no such keys
 - schema table existence failures
 - missing transactional method on the active adapter
 

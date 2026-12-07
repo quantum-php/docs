@@ -18,7 +18,8 @@ Driver-specific behavior:
 
 - `sqlite` uses `sqlite:<database>`
 - `mysql` and `pgsql` use `host`, `dbname`, optional `port`, and optional `charset`
-- MySQL and PostgreSQL also set `username`, `password`, and a `PDO::MYSQL_ATTR_INIT_COMMAND` driver option for `SET NAMES <charset>`
+- MySQL takes `charset` in the connection string as `charset=<charset>`. PostgreSQL has no such option: it gets the charset as its client encoding, `options='--client_encoding=<charset>'`, so the value must be a PostgreSQL encoding name. `utf8`, the starter project's default, works; MySQL's `utf8mb4` does not, and the connection is refused
+- MySQL and PostgreSQL also set `username`, `password`, and a `PDO::MYSQL_ATTR_INIT_COMMAND` driver option for `SET NAMES <charset>`, which only MySQL uses
 
 Idiorm's `logging` option follows `is_debug_mode()`. In debug mode Idiorm keeps every query it runs, and that list is what `Database::lastQuery()`, `Database::queryLog()` and the debug toolbar's queries tab read. Outside debug mode it keeps none, so `lastQuery()` returns `null` and `queryLog()` returns `[]`. Since `is_debug_mode()` reads `app.debug` as a boolean, `DEBUG=false` from `.env` turns it off.
 

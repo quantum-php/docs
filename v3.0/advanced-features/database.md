@@ -42,6 +42,8 @@ return [
 
 In the current starter project, `database.default` is `sleekdb`, so a fresh project can boot without provisioning a relational database server immediately.
 
+For PostgreSQL, set `driver` to `pgsql`; its `charset` must be a PostgreSQL encoding name such as `utf8` (see [Connection behavior](../packages/database/adapters.md#connection-behavior)).
+
 ## Accessing Database Runtime
 
 Use the helper:
