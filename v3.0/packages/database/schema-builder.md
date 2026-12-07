@@ -182,7 +182,7 @@ COMMENT ON COLUMN "posts"."slug" IS 'Part of the URL';
 - `index()` and `unique()` in a new table become separate statements, named as on SQLite.
 - `comment()` becomes `COMMENT ON COLUMN ... IS '...'`.
 
-PostgreSQL has no inline `ENUM` type, and neither SQLite nor PostgreSQL has `FULLTEXT` or `SPATIAL` keys inside `CREATE TABLE`: the database rejects such a column or key.
+PostgreSQL has no inline `ENUM` type: the database rejects such a column. Neither SQLite nor PostgreSQL has MySQL's `FULLTEXT` and `SPATIAL` keys: `fulltext()`, `spatial()` and `addIndex()` with `Key::FULLTEXT` or `Key::SPATIAL` throw a `DatabaseException` there before any SQL runs.
 
 ### Changing an existing table
 

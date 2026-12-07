@@ -106,6 +106,7 @@ The package mostly raises `DatabaseException` for adapter/config/operator failur
 - unsupported query operator
 - missing or incorrect database config
 - a `driver` without a schema dialect, when `TableFactory` builds a `Table`
+- a `FULLTEXT` or `SPATIAL` key on SQLite or PostgreSQL, which have no such keys
 - schema table existence failures
 - missing transactional method on the active adapter
 
