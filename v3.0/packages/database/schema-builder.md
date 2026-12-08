@@ -35,7 +35,7 @@ Typical flow:
 
 On SQLite and PostgreSQL the statements of one table run in a transaction, so when one fails, none of them is kept. Inside a transaction you opened yourself, they become part of it. MySQL commits every schema change on its own, so the statements that ran before a failed one stay.
 
-If there is no statement, nothing is executed. `Table::getStatements()` returns the statements in the order they run, and `Table::getSql()` returns them joined into one string, for reading or logging.
+If there is no statement, nothing is executed. `Table::getStatements()` returns the statements in the order they run, and `Table::getSql()` returns them joined into one string, for reading or logging. On SQLite, neither shows the indexes that saving drops with a [dropped column](#dropping-an-indexed-column).
 
 ## Supported table actions
 
@@ -236,6 +236,19 @@ Indexes are dropped first. On MySQL the drop is part of the same statement, so a
 
 `dropIndex()` takes the name of an index of that table. Any other name fails before anything changes; SQLite and PostgreSQL report it as ``Index on table posts `slug` not found.``
 
+### Dropping an indexed column
+
+`dropColumn()` also removes the column from the table's indexes:
+
+```php
+$table = $tableFactory->get('posts');
+$table->dropColumn('user_uuid'); // its index goes with it
+```
+
+SQLite and PostgreSQL drop every index that uses the column, an index over several columns as a whole. MySQL keeps such an index on its remaining columns.
+
+SQLite cannot drop a column while an index uses it, so on SQLite the framework drops those indexes first. It does not find a column that an index uses only in an expression or in its `WHERE`, or a column you drop under a name it got in the same migration, such as one you renamed. The drop then fails and nothing changes. For such an index, call `dropIndex()` in the same change; for such a name, drop the column in a migration of its own.
+
 ### Modifying a column
 
 `modifyColumn()` works on MySQL and PostgreSQL, and the two treat what you leave out differently:
@@ -255,7 +268,6 @@ $table->modifyColumn('summary', 'varchar', 1000)->nullable()->default('No summar
 | Change | MySQL | SQLite | PostgreSQL |
 |---|---|---|---|
 | `modifyColumn()` | works | fails | works |
-| `dropColumn()` of an indexed column | works | fails | works |
 | A primary key on an existing table | works | throws a `DatabaseException` | works |
 
 On PostgreSQL, commenting a column and renaming it in the same change fails; do it in two migrations.
