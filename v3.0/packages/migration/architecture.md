@@ -65,4 +65,6 @@ That means:
 - if an upgrade fails halfway through, earlier schema changes may already be applied while none of the new rows have been inserted yet
 - if a downgrade fails halfway through, earlier rollbacks may already be applied while tracked rows remain in place
 
-If you need atomic behavior, you have to design it at the database or deployment level; this package does not provide it for you.
+On SQLite and PostgreSQL the schema builder saves each table in a transaction, so a failed table leaves none of its own statements behind. Tables and migrations saved before it stay applied. MySQL commits every schema change on its own.
+
+If you need atomic behavior across them, you have to design it at the database or deployment level; this package does not provide it for you.
