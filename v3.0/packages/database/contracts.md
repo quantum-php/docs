@@ -97,12 +97,14 @@ These methods power `Database::execute()`, `Database::query()`, and the schema b
 - `dropTable(Table $table): string`
 - `tableExistsSql(): string`
 - `indexExistsSql(): ?string`
+- `columnIndexesSql(): ?string`
 - `supportsSchemaTransactions(): bool`
 
 `createTable()` and `alterTable()` return the statements in the order they run, an empty array when there is nothing to do. `Table::save()` runs each statement on its own, because a prepared query runs only the first of several statements.
 
 - `tableExistsSql()` is the query that finds a table, not a view, by its exact name, given as its only parameter.
 - `indexExistsSql()` is the query that finds an index of a table, given the table and the index name as parameters. It is `null` when the statement that drops an index names its table, as on MySQL, so the database checks that itself.
+- `columnIndexesSql()` is the query that finds the names (`name`) of the indexes that use a column, given the table and the column as parameters. `Table` drops them before the column. It is `null` when the database handles them itself, as MySQL and PostgreSQL do.
 - `supportsSchemaTransactions()` tells whether schema changes can run in a transaction: `true` on SQLite and PostgreSQL, `false` on MySQL.
 
 ## Error surface
