@@ -98,6 +98,7 @@ These methods power `Database::execute()`, `Database::query()`, and the schema b
 - `tableExistsSql(): string`
 - `indexExistsSql(): ?string`
 - `columnIndexesSql(): ?string`
+- `columnChecksSql(): ?string`
 - `supportsSchemaTransactions(): bool`
 
 `createTable()` and `alterTable()` return the statements in the order they run, an empty array when there is nothing to do. `Table::save()` runs each statement on its own, because a prepared query runs only the first of several statements.
@@ -105,6 +106,7 @@ These methods power `Database::execute()`, `Database::query()`, and the schema b
 - `tableExistsSql()` is the query that finds a table, not a view, by its exact name, given as its only parameter.
 - `indexExistsSql()` is the query that finds an index of a table, given the table and the index name as parameters. It is `null` when the statement that drops an index names its table, as on MySQL, so the database checks that itself.
 - `columnIndexesSql()` is the query that finds the names (`name`) of the indexes that use a column, given the table and the column as parameters. `Table` drops them before the column. It is `null` when the database handles them itself, as MySQL and PostgreSQL do.
+- `columnChecksSql()` is the query that finds the names (`name`) of the `enum_` checks the schema builder wrote on a column, given the table and the column as parameters. `Table` drops them when the column is modified, and `Table::getDroppedChecks()` returns their names after saving. Checks written by hand are not found. It is `null` when no such check outlives a change of the column: on MySQL, which has an `ENUM` type, and on SQLite, which cannot modify a column.
 - `supportsSchemaTransactions()` tells whether schema changes can run in a transaction: `true` on SQLite and PostgreSQL, `false` on MySQL.
 
 ## Error surface
