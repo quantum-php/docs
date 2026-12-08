@@ -13,13 +13,11 @@ It provides four operations:
 - `rename($oldName, $newName)`
 - `drop($name)`
 
-Before acting, it checks table existence by running `Database::query('SELECT 1 FROM ' . $name)`.
+Before acting, it looks the table up in the database's own list of tables, by its exact name. A mixed-case name such as `AuditLog` or a reserved word such as `order` is found, and a view does not count as a table.
 
-That means:
+It works with permanent tables only. A temporary table, a MariaDB system-versioned table or a PostgreSQL foreign table is reported as missing; change or drop those with `Database::execute()`.
 
-- existence checks rely on the active relational adapter
-- a failed probe is treated as "table does not exist"
-- this factory is not intended for SleekDB stores
+This factory is not intended for SleekDB stores.
 
 ## `Table` lifecycle
 
@@ -34,6 +32,8 @@ Typical flow:
 3. column and index operations are chained on the object
 4. `Table::__destruct()` calls `save()`
 5. `save()` builds the statements of the action and sends each one to `Database::execute(...)` on its own
+
+On SQLite and PostgreSQL the statements of one table run in a transaction, so when one fails, none of them is kept. Inside a transaction you opened yourself, they become part of it. MySQL commits every schema change on its own, so the statements that ran before a failed one stay.
 
 If there is no statement, nothing is executed. `Table::getStatements()` returns the statements in the order they run, and `Table::getSql()` returns them joined into one string, for reading or logging.
 
@@ -51,7 +51,7 @@ The action of a `Table` is a case of the `Quantum\Database\Enums\TableAction` en
 The generated SQL differs by action:
 
 - create → `CREATE TABLE ...`
-- alter → `ALTER TABLE ...`
+- alter → `ALTER TABLE ...`, and on SQLite and PostgreSQL also `CREATE INDEX` and `DROP INDEX`
 - rename → `RENAME TABLE ... TO ...` on MySQL, `ALTER TABLE ... RENAME TO ...` on SQLite and PostgreSQL
 - drop → `DROP TABLE ...`
 
@@ -93,18 +93,38 @@ $table = $tableFactory->get('users');
 $table->addIndex('email', Key::UNIQUE, 'idx_email');
 ```
 
+### Index names
+
+An index you do not name is called `<table>_<column>_<type>` on every database, for example `users_email_unique` or `posts_user_uuid_index`. This is the name `dropIndex()` takes:
+
+```php
+$table = $tableFactory->get('users');
+$table->dropIndex('users_email_unique');
+```
+
+A default name longer than 63 bytes, PostgreSQL's limit, keeps its start and ends with a short hash of the full name. A name you pass is used as it is, and an empty one counts as no name.
+
+A column can have several keys, as in `->unique()->index()`. Asking for the same key twice gives one index.
+
+Calling `primary()` on several columns makes one primary key over all of them. On SQLite that key cannot include an `autoIncrement()` column: a `DatabaseException` is thrown before any SQL runs. Other keys cover one column.
+
 ### Column modifiers
 
-After adding or modifying a column, `Table::__call()` forwards column modifiers to `Quantum\Database\Schemas\Column`.
+After adding or modifying a column, you can chain modifiers that apply to it.
 
-Supported column modifiers include:
+The key modifiers are methods of `Table`, which keeps the keys of the table:
 
 - `autoIncrement()`
 - `primary()`
-- `index()`
-- `unique()`
-- `fulltext()`
-- `spatial()`
+- `index($name = null)`
+- `unique($name = null)`
+- `fulltext($name = null)`
+- `spatial($name = null)`
+
+`Table::getIndexes()` returns them as `Quantum\Database\Schemas\Index` objects, with `getType()`, `getColumns()` and `getName()`, and `Table::getDroppedIndexes()` returns the names given to `dropIndex()`.
+
+`Table::__call()` forwards the other modifiers to `Quantum\Database\Schemas\Column`:
+
 - `nullable()`
 - `default($value, $quoted = true)`
 - `attribute($value)`
@@ -116,11 +136,11 @@ A few implementation details matter when writing migrations:
 
 - type names are uppercased by `Column`
 - enum constraints become `ENUM('a', 'b', ...)`
-- `autoIncrement()` also marks the column as a primary key
-- default values are quoted unless `default(..., false)` is used
+- `autoIncrement()` also makes an added column the primary key; a modified column keeps the keys it has
+- default values are quoted unless `default(..., false)` is used, and a `'` in a quoted default, a comment or an `ENUM` value is escaped (on MySQL also a `\`; with the `NO_BACKSLASH_ESCAPES` mode on, that stores the `\` twice)
 - rename and drop column actions intentionally omit unrelated column attributes
 - on MySQL, indexes are written inside `CREATE TABLE` after the columns; SQLite and PostgreSQL get them as separate statements (see [Databases](#databases))
-- dropped indexes are appended as `DROP INDEX ...`
+- indexes are dropped before the other changes of the table
 
 ## Databases
 
@@ -147,7 +167,7 @@ $table->addColumn('views', 'int', 11)->attribute('UNSIGNED')->default(0);
 On MySQL it is one statement:
 
 ```sql
-CREATE TABLE `posts` (`id` INTEGER(11) NOT NULL AUTO_INCREMENT, `user_uuid` CHAR(36) NOT NULL, `slug` VARCHAR(255) NOT NULL COMMENT 'Part of the URL', `views` INT(11) UNSIGNED NOT NULL DEFAULT '0', PRIMARY KEY (`id`), INDEX (`user_uuid`), UNIQUE (`slug`));
+CREATE TABLE `posts` (`id` INTEGER(11) NOT NULL AUTO_INCREMENT, `user_uuid` CHAR(36) NOT NULL, `slug` VARCHAR(255) NOT NULL COMMENT 'Part of the URL', `views` INT(11) UNSIGNED NOT NULL DEFAULT '0', PRIMARY KEY (`id`), INDEX `posts_user_uuid_index` (`user_uuid`), UNIQUE `posts_slug_unique` (`slug`));
 ```
 
 On SQLite the indexes become their own statements, and the column options SQLite does not have are left out:
@@ -170,7 +190,7 @@ COMMENT ON COLUMN "posts"."slug" IS 'Part of the URL';
 ### SQLite
 
 - `autoIncrement()` writes `INTEGER PRIMARY KEY AUTOINCREMENT` in the column itself, without a size, because SQLite only increments such a column. The table gets no separate `PRIMARY KEY` for it.
-- `index()` and `unique()` in a new table become `CREATE INDEX` and `CREATE UNIQUE INDEX` statements. Index names are shared by the whole database, so the default name includes the table: `<table>_<column>_index` or `<table>_<column>_unique`. A name you pass, as in `index('idx_title')`, is used as it is.
+- `index()` and `unique()` become `CREATE INDEX` and `CREATE UNIQUE INDEX` statements. Index names are shared by the whole database, so a name you pass must not be used by another table.
 - `attribute()`, `comment()` and `after()` are left out: SQLite has no such column options.
 
 ### PostgreSQL
@@ -179,25 +199,66 @@ COMMENT ON COLUMN "posts"."slug" IS 'Part of the URL';
 - `autoIncrement()` writes `GENERATED BY DEFAULT AS IDENTITY`, and the table keeps its `PRIMARY KEY (...)`.
 - Integer types (`smallint`, `int`, `integer`, `bigint`), `float`, `double`, `text` and binary data have no size, and `attribute()` is left out.
 - MySQL type names PostgreSQL does not have are translated: `tinyint` to `SMALLINT`, `mediumint` to `INTEGER`, `double` to `DOUBLE PRECISION`, `datetime` to `TIMESTAMP`, `blob` and `binary` to `BYTEA`, and `tinytext`, `mediumtext` and `longtext` to `TEXT`. Other types, such as `decimal` with its size, are written as on MySQL.
-- `index()` and `unique()` in a new table become separate statements, named as on SQLite.
+- `index()` and `unique()` become separate statements, as on SQLite.
 - `comment()` becomes `COMMENT ON COLUMN ... IS '...'`.
 
 PostgreSQL has no inline `ENUM` type: the database rejects such a column. Neither SQLite nor PostgreSQL has MySQL's `FULLTEXT` and `SPATIAL` keys: `fulltext()`, `spatial()` and `addIndex()` with `Key::FULLTEXT` or `Key::SPATIAL` throw a `DatabaseException` there before any SQL runs.
 
 ### Changing an existing table
 
-A table you get with `TableFactory::get()` is still changed with MySQL's `ALTER TABLE` syntax on every database. What that means on the other two:
+A table you get with `TableFactory::get()` is changed with the SQL of the connected database too:
 
-| Change | SQLite | PostgreSQL |
-|---|---|---|
-| `addColumn()`, one column | works | works |
-| `addColumn()`, several columns | fails: one change per `ALTER TABLE` | works |
-| `renameColumn()` | works | works |
-| `dropColumn()` | works, unless an index uses the column | works |
-| `modifyColumn()` | fails | fails |
-| `addIndex()`, `dropIndex()`, `index()` on a new column | fail | fail |
+```php
+$table = $tableFactory->get('posts');
+$table->addColumn('summary', 'varchar', 500)->nullable()->index();
+$table->renameColumn('slug', 'permalink');
+$table->dropColumn('views');
+$table->dropIndex('posts_user_uuid_index');
+```
 
-On SQLite, add one column per `get()`. For the changes that fail, write the statement yourself with `Database::execute()`, for example `Database::execute('CREATE INDEX posts_title_index ON posts (title)')`.
+On MySQL it is one statement:
+
+```sql
+ALTER TABLE `posts` DROP INDEX `posts_user_uuid_index`, ADD COLUMN `summary` VARCHAR(500) NULL, RENAME COLUMN `slug` TO `permalink`, DROP COLUMN `views`, ADD INDEX `posts_summary_index` (`summary`);
+```
+
+SQLite gets one statement per change. PostgreSQL gets the same statements here, with names quoted by `"`:
+
+```sql
+DROP INDEX `posts_user_uuid_index`;
+ALTER TABLE `posts` ADD COLUMN `summary` VARCHAR(500) NULL;
+ALTER TABLE `posts` RENAME COLUMN `slug` TO `permalink`;
+ALTER TABLE `posts` DROP COLUMN `views`;
+CREATE INDEX `posts_summary_index` ON `posts` (`summary`);
+```
+
+Indexes are dropped first. On MySQL the drop is part of the same statement, so an index stays when another change fails.
+
+`dropIndex()` takes the name of an index of that table. Any other name fails before anything changes; SQLite and PostgreSQL report it as ``Index on table posts `slug` not found.``
+
+### Modifying a column
+
+`modifyColumn()` works on MySQL and PostgreSQL, and the two treat what you leave out differently:
+
+```php
+$table = $tableFactory->get('posts');
+$table->modifyColumn('summary', 'varchar', 1000)->nullable()->default('No summary');
+```
+
+- **MySQL** replaces the column definition. What you do not repeat is removed, so write every `default()`, `autoIncrement()`, `nullable()` and `comment()` you want to keep.
+- **PostgreSQL** changes the type, sets `NOT NULL` unless you call `nullable()`, and sets a default or comment only when you give one. It keeps the current default and the identity of an auto-increment column, and therefore refuses to make such a column nullable.
+
+`autoIncrement()` on a modified column adds no primary key. MySQL requires an auto-increment column to be a key, so add `->primary()` when the column has none. PostgreSQL does not add auto-increment to a column that lacks it; write that statement yourself with `Database::execute()`.
+
+### What does not work yet
+
+| Change | MySQL | SQLite | PostgreSQL |
+|---|---|---|---|
+| `modifyColumn()` | works | fails | works |
+| `dropColumn()` of an indexed column | works | fails | works |
+| A primary key on an existing table | works | throws a `DatabaseException` | works |
+
+On PostgreSQL, commenting a column and renaming it in the same change fails; do it in two migrations.
 
 ### A `Table` built by hand
 
