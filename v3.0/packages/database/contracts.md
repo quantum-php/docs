@@ -95,8 +95,15 @@ These methods power `Database::execute()`, `Database::query()`, and the schema b
 - `alterTable(Table $table): array`
 - `renameTable(Table $table): string`
 - `dropTable(Table $table): string`
+- `tableExistsSql(): string`
+- `indexExistsSql(): ?string`
+- `supportsSchemaTransactions(): bool`
 
 `createTable()` and `alterTable()` return the statements in the order they run, an empty array when there is nothing to do. `Table::save()` runs each statement on its own, because a prepared query runs only the first of several statements.
+
+- `tableExistsSql()` is the query that finds a table, not a view, by its exact name, given as its only parameter.
+- `indexExistsSql()` is the query that finds an index of a table, given the table and the index name as parameters. It is `null` when the statement that drops an index names its table, as on MySQL, so the database checks that itself.
+- `supportsSchemaTransactions()` tells whether schema changes can run in a transaction: `true` on SQLite and PostgreSQL, `false` on MySQL.
 
 ## Error surface
 
@@ -107,6 +114,8 @@ The package mostly raises `DatabaseException` for adapter/config/operator failur
 - missing or incorrect database config
 - a `driver` without a schema dialect, when `TableFactory` builds a `Table`
 - a `FULLTEXT` or `SPATIAL` key on SQLite or PostgreSQL, which have no such keys
+- on SQLite, a primary key on an existing table, or a primary key over several columns with an `autoIncrement()` column
+- on SQLite and PostgreSQL, `dropIndex()` with a name that is not an index of the table
 - schema table existence failures
 - missing transactional method on the active adapter
 

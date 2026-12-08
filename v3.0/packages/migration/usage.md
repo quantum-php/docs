@@ -30,7 +30,7 @@ class CreateTableUsers1710000000 extends Migration
 }
 ```
 
-Use `create()` when the table does not exist yet, and `get()` when you want to alter an existing table.
+Use `create()` when the table does not exist yet, and `get()` when you want to alter an existing table. What each database can change is in [Changing an existing table](../database/schema-builder.md#changing-an-existing-table).
 
 ## Generating a scaffold
 
@@ -74,6 +74,6 @@ Passing `1` reverts the latest applied migration. Omitting the step argument mak
 - Keep one schema change per migration when possible.
 - Finish generated rename and drop templates before running them.
 - Make `down()` real whenever you expect to roll a migration back.
-- Be careful with long sequences: the package does not wrap the full migration batch in its own transaction.
+- Be careful with long sequences: the package does not wrap the full migration batch in its own transaction. Only on SQLite and PostgreSQL is each table saved in one.
 - Plan rollback strategy per migration (especially for destructive schema changes), because partial failures can leave schema and tracking records temporarily out of sync.
 - Remember that this package relies on the relational `TableFactory` API, so use it with SQL drivers only.

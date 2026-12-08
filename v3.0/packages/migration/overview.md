@@ -50,4 +50,4 @@ This package does not run against `sleekdb` or other non-relational adapters. On
 - Upgrade mode creates the tracking table automatically if it is missing.
 - Downgrade mode does not create the tracking table; if it is missing, the call fails.
 - The package expects every migration file basename to match a loadable class that extends `Migration`.
-- Migration execution is not wrapped in a package-level transaction, so partial failures can leave schema changes applied before tracking rows are written or removed.
+- Migration execution is not wrapped in a package-level transaction, so partial failures can leave schema changes applied before tracking rows are written or removed. SQLite and PostgreSQL undo only the failed table: its statements run in one transaction.

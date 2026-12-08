@@ -70,7 +70,7 @@ Important: these APIs are implemented by `IdiormDbal` (SQL adapters). If `databa
 
 ## Transactions
 
-`Database::beginTransaction()`, `commit()`, `rollback()`, and `transaction(callable)` are available when using SQL adapters (`mysql`, `sqlite`, `pgsql`).
+`Database::beginTransaction()`, `commit()`, `rollback()`, `inTransaction()`, and `transaction(callable)` are available when using SQL adapters (`mysql`, `sqlite`, `pgsql`).
 
 ## Querying Data (recommended path)
 

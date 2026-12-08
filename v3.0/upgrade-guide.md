@@ -327,7 +327,7 @@ See the [Exit status contract](packages/console/contracts.md#exit-status-contrac
 
 ### 18. Migrations on SQLite and PostgreSQL
 
-`php qt migration:migrate` now creates tables on SQLite and PostgreSQL: the schema builder writes each database's own SQL. See [Databases](packages/database/schema-builder.md#databases) for what differs, and for the changes to an existing table that still need MySQL.
+`php qt migration:migrate` now creates tables on SQLite and PostgreSQL: the schema builder writes each database's own SQL. See [Databases](packages/database/schema-builder.md#databases) for what differs.
 
 **Migrations need no change.** Only code that builds the schema SQL itself does:
 
@@ -337,7 +337,27 @@ See the [Exit status contract](packages/console/contracts.md#exit-status-contrac
 
 **PostgreSQL connects with a `charset`.** It must be a PostgreSQL encoding name such as `utf8`; MySQL's `utf8mb4` is refused. See [Connection behavior](packages/database/adapters.md#connection-behavior).
 
-### 19. Check the upgrade
+### 19. Indexes and changing an existing table
+
+Changing a table with `TableFactory::get()` now works on SQLite and PostgreSQL too; what each database does is in [Changing an existing table](packages/database/schema-builder.md#changing-an-existing-table). Check your migrations for these changes.
+
+**Unnamed indexes have new names.** They are called `<table>_<column>_<type>` on every database. On MySQL they used to take the column name. Tables that already exist keep their index names, but a database built from scratch gets the new ones from your old migrations, so a `dropIndex('email')` written for the old name fails there. Give the index that name where it is created:
+
+```php
+// before: MySQL called this index "email"
+$table->addColumn('email', 'varchar', 255)->index();
+
+// after: the same name on old and new databases
+$table->addColumn('email', 'varchar', 255)->index('email');
+```
+
+**`modifyColumn()->autoIncrement()` adds no primary key.** The column keeps the keys it has. MySQL requires an auto-increment column to be a key, so add `->primary()` where the column has none.
+
+**`TableFactory` finds permanent tables only.** `get()`, `rename()` and `drop()` report a temporary table, a MariaDB system-versioned table or a PostgreSQL foreign table as missing. Change or drop those with `Database::execute()`.
+
+**Keys moved from `Column` to `Table`.** Migrations call `primary()`, `index()` and the others as before. Only code that uses `Column` itself changes: its key methods, `Column::indexDrop()` and the `Column::ADD_INDEX` and `Column::DROP_INDEX` constants are removed. Read the keys with `Table::getIndexes()` and `Table::getDroppedIndexes()`.
+
+### 20. Check the upgrade
 
 Update the dependencies and run the checks you already use:
 
@@ -350,7 +370,8 @@ composer phpstan
 Then look for the names this part replaced. Each hit is a section above:
 
 ```bash
-grep -rnF -e 'Generator::scan(' -e '@dataProvider' -e 'verbose=' -e 'setHierarchy(' -e 'getHierarchy(' -e 'Config\Traits\ValueTrait' -e 'ConfigFileTrait' -e '->all()->' -e 'Environment\Traits\ValueTrait' -e 'EnvFileTrait' -e 'TableTrait' shared modules helpers tests phpunit.xml
+grep -rnF -e 'Generator::scan(' -e '@dataProvider' -e 'verbose=' -e 'setHierarchy(' -e 'getHierarchy(' -e 'Config\Traits\ValueTrait' -e 'ConfigFileTrait' -e '->all()->' -e 'Environment\Traits\ValueTrait' -e 'EnvFileTrait' -e 'TableTrait' -e 'indexDrop' -e 'ADD_INDEX' -e 'DROP_INDEX' shared modules helpers tests phpunit.xml
+grep -rnE "(dropIndex|modifyColumn)\(" migrations
 grep -rnE "new Setup\([^,]+,[^,]+, *(true|false)" shared modules helpers tests
 grep -rnE -e "->(getBool|getInt)\('[^']+'\)" shared modules helpers tests
 grep -nE '^[A-Z0-9_]+= *$' .env

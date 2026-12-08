@@ -25,7 +25,7 @@ Database::transaction(function () {
 });
 ```
 
-The transaction wrapper commits the callback result on success and rolls back automatically on any thrown exception.
+The transaction wrapper commits on success. On a thrown exception it rolls back, if the transaction is still open, and rethrows.
 
 ## Fluent model queries
 
@@ -107,3 +107,12 @@ $table->addColumn('lastname', Type::VARCHAR, 255);
 ```
 
 In this API, SQL is executed when the `Table` object is destroyed. Keep the table object alive until you finish describing the whole table change.
+
+To change a table that already exists, get it instead of creating it:
+
+```php
+$table = (new TableFactory())->get('profiles');
+$table->addColumn('nickname', Type::VARCHAR, 100)->nullable()->index();
+```
+
+See [Changing an existing table](schema-builder.md#changing-an-existing-table) for what each database does and what does not work yet.
