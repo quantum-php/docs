@@ -69,9 +69,9 @@ Discovered classes are instantiated directly, so constructor-injected command de
 
 ## Unsupported adapter types
 
-`AppFactory::create()` accepts only:
+`AppFactory::create()` takes an `AppType` case, so only these two types exist:
 
 - `AppType::WEB` (`web`)
 - `AppType::CONSOLE` (`console`)
 
-Any other type fails fast with an app exception.
+The type as text, such as `'web'`, fails fast with a `TypeError`.

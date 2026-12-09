@@ -5,7 +5,7 @@ The package exposes one resolver helper and five convenience helpers.
 ## `logger()`
 
 ```php
-function logger(?string $adapter = null): Logger
+function logger(LoggerType|string|null $adapter = null): Logger
 ```
 
 Use this when you want the full logger instance.

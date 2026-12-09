@@ -2,13 +2,13 @@
 
 This page covers the runtime guarantees and constraints developers can rely on when booting Quantum.
 
-## `AppFactory::create(string $type, string $baseDir)`
+## `AppFactory::create(AppType $type, string $baseDir)`
 
 Creates or returns the shared `App` instance for the requested type.
 
 ### Inputs
 
-- `$type` must be `web` or `console`
+- `$type` is an `AppType` case: `AppType::WEB` or `AppType::CONSOLE`. The type as text, such as `'web'`, throws a `TypeError`
 - `$baseDir` should be the project root Quantum should treat as `base_dir()`
 
 ### Guarantees
@@ -22,13 +22,13 @@ Creates or returns the shared `App` instance for the requested type.
 If you call:
 
 ```php
-AppFactory::create('web', '/project-a');
-AppFactory::create('web', '/project-b');
+AppFactory::create(AppType::WEB, '/project-a');
+AppFactory::create(AppType::WEB, '/project-b');
 ```
 
 both calls reuse the same cached `web` app instance until you destroy it.
 
-## `AppFactory::destroy(string $type)`
+## `AppFactory::destroy(AppType $type)`
 
 Removes the cached instance for one app type.
 
@@ -73,10 +73,10 @@ No adapter catches exceptions: a failing stage, in the boot or in the run, throw
 
 - base directory (`getBaseDir()`)
 - DI container (`getContainer()`)
-- app type (`getType()`): `AppType::WEB` or `AppType::CONSOLE`
+- app type (`getType()`): the `AppType` case, `AppType::WEB` or `AppType::CONSOLE`; compare it with a case, not with text
 - DI-resolved `Environment` (`getEnvironment()`)
 - DI-resolved `Config` (`getConfig()`)
-- the run state: `stop()` / `isStopped()` and the exit code (`getExitCode()` / `setExitCode()`, `ExitCode::SUCCESS` by default)
+- the run state: `stop()` / `isStopped()` and the exit code (`getExitCode()` / `setExitCode()`, `0` (`ExitCode::SUCCESS`) by default, see [Exit codes](#exit-codes))
 
 The services are what both the web and the console boot provide.
 
@@ -173,10 +173,16 @@ The payload's `context` is the `WebContext` or the `ConsoleContext` of the run. 
 
 ## Exit codes
 
-The package exposes three constants:
+`Quantum\App\Enums\ExitCode` is an int-backed enum with three cases:
 
 - `ExitCode::SUCCESS` = `0`
 - `ExitCode::FAILURE` = `1`
 - `ExitCode::INVALID` = `2`
 
-The web adapter returns `SUCCESS` after sending a response. The console adapter returns the exit code of the command that ran, as Symfony reports it.
+The exit code itself is a number: `getExitCode()` returns an `int` and `setExitCode()` takes one, so pass the case's value:
+
+```php
+$context->setExitCode(ExitCode::FAILURE->value);
+```
+
+The web adapter returns `0` (`SUCCESS`) after sending a response. The console adapter returns the exit code of the command that ran, as Symfony reports it.

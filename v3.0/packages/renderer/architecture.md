@@ -13,7 +13,7 @@ A normal render flow looks like this:
 
 ## Factory lifecycle
 
-`RendererFactory::get(?string $adapter = null)` is the main entry point.
+`RendererFactory::get(RendererType|string|null $adapter = null)` is the main entry point.
 
 The factory is registered through the DI container the first time you use it.
 

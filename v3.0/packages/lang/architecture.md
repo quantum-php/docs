@@ -4,7 +4,7 @@ The package has three layers: `LangFactory` builds a `Lang` per adapter, `Lang` 
 
 ## Shared instance lifecycle
 
-`LangFactory::get(?string $adapter = null)` is the main entry point.
+`LangFactory::get(LangType|string|null $adapter = null)` is the main entry point.
 
 On each call it:
 

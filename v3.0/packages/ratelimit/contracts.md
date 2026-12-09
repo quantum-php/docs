@@ -76,7 +76,7 @@ $limiter->reset('GET', '/api/posts', '127.0.0.1');
 
 ## Factory contract
 
-`RateLimiterFactory::get(?string $adapter = null)` resolves one `RateLimiter` per adapter name and reuses that instance for later calls.
+`RateLimiterFactory::get(RateLimitType|string|null $adapter = null)` resolves one `RateLimiter` per adapter name and reuses that instance for later calls.
 
 That means repeated calls for the same adapter share the same underlying adapter object for the life of the current DI-managed factory instance.
 
