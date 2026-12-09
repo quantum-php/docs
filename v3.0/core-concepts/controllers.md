@@ -135,6 +135,8 @@ In practical terms, you will often see action parameters such as:
 
 This keeps controllers cleaner and more focused.
 
+A route value goes only to a parameter that takes a value, such as `string $postUuid`, never to a class parameter the container cannot fill, so the route values stay in order. See [Understand argument precedence](../packages/di/usage.md#understand-argument-precedence).
+
 ## Controllers and CSRF verification
 
 Quantum's dispatcher checks a controller property named `csrfVerification`.

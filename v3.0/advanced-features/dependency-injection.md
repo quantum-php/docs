@@ -62,12 +62,14 @@ Di::autowire(function(FooInterface $foo, BarService $bar) {
 - Upon `get` or `create`, it resolves dependencies recursively using reflection.
 - Checks circular dependencies and throws exceptions if found.
 - Uses `DiRegistry` to validate and fetch concrete implementations.
+- Fills union (`A|B`) and intersection (`A&B`) parameter types too, and throws a `DiException` naming the parameter when it cannot fill a required one or several classes match. The order is in [Understand argument precedence](../packages/di/usage.md#understand-argument-precedence).
 
 ## Best Practices
 
 - Register dependencies at application boot.
 - Use interfaces for type-hinting to decouple code.
 - Avoid circular references.
+- Type a parameter with the class the code needs; a union of several classes the container can build is refused as ambiguous.
 - Prefer autowiring with constructor injection.
 
 ## What to read next
