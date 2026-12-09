@@ -102,7 +102,15 @@ The container fills the parameters of a constructor or callable one by one, from
 
 ### Class parameters come from the container
 
-If a parameter type is registered in the container, the shared instance is injected. If the type is not registered but names an instantiable class, the container creates it. Both happen before any manual argument is looked at, so a registered class wins even when you also passed an object of it.
+If a parameter type is registered in the container, the shared instance is injected. If the type is not registered but names an instantiable class, the container creates it.
+
+An object you pass yourself comes first, when it is an object of that class. So you can hand a constructor a specific instance:
+
+```php
+$builder = Di::create(ReportBuilder::class, [new FakeClock()]);
+```
+
+With a constructor `__construct(ClockInterface $clock)`, `ReportBuilder` gets the `FakeClock` even when `ClockInterface` is bound to another class. A passed `null`, or an object of another class, does not replace the container's object; it is left for the next parameter.
 
 ### Scalar values are positional
 
@@ -127,14 +135,14 @@ $args = Di::autowire(
 // [null, '28a6d22f']
 ```
 
-With no binding for `ClockInterface` and without the `?`, the call throws a `DiException` for `$clock`, see [When nothing fills a parameter](#when-nothing-fills-a-parameter). An enum parameter takes a case, not its value as text: `CacheType $type` takes `CacheType::FILE`, and `'file'` does not fit. `self` and `parent` stand for the class that declares the method.
+With no binding for `ClockInterface` and without the `?`, the call throws a `DiException` for `$clock`, see [When nothing fills a parameter](#when-nothing-fills-a-parameter). An enum parameter takes a case, not its value as text: `CacheType $type` takes `CacheType::FILE`, and `'file'` does not fit. `self` and `parent` stand for the class that declares the method and its parent, so the container fills them like any other class.
 
 ### Union and intersection types
 
 A parameter can name several classes. `MailerInterface|NotifierInterface $sender` accepts either, `ReaderInterface&WriterInterface $stream` needs an object that is both, and a DNF type such as `(ReaderInterface&WriterInterface)|null` combines the two. `NotifierInterface`, `ReaderInterface`, `WriterInterface`, `FileStream` and `SendmailMailer` stand for interfaces and classes of your own. The container fills such a parameter in this order:
 
 1. The next manual argument, when it fits the type.
-2. Otherwise the one class the container can build: a registered class, or an instantiable one. For an intersection, a class counts only when the object it builds is every part, for example `ReaderInterface` registered to a `FileStream` class that implements both interfaces.
+2. Otherwise the one class the container can build: a registered class, or an instantiable one. For an intersection, a class counts only when the object it gives, an instance put in with `set()` or else one of the registered class, is every part, for example `ReaderInterface` registered to a `FileStream` class that implements both interfaces.
 3. When the container can build more than one of them, it throws `DiException::ambiguousParameter()`. It does not pick one by the order you wrote them in. Narrow the type to the class the code needs, or pass the object. A union of two concrete classes, such as `SmtpMailer|SendmailMailer`, always has two classes the container can build, so it needs the object passed.
 4. When it can build none, the default value, then `null` when the type allows it. Otherwise it throws `DiException::parameterNotResolvable()`.
 

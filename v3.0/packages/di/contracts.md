@@ -78,11 +78,9 @@ When `get()` resolves `FooInterface::class` to `FooService::class`, the cached i
 
 A separate abstract key pointing to the same concrete class would get its own cached instance unless you seed the container manually.
 
-### Registered classes win over manual args
+### A passed object wins over the container
 
-When a parameter type is a single class that is registered or instantiable, the resolver injects it even if the caller supplied manual values in `$args`.
-
-Manual arguments are only consumed after typed dependency resolution fails.
+When a parameter type is a single class that is registered or instantiable, the resolver takes the next manual argument if it is an object of that class. Otherwise it injects the class from the container, and the manual argument, a `null` included, stays for the next parameter.
 
 ### A class parameter takes only a manual argument that fits
 

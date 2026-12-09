@@ -79,8 +79,10 @@ The same binding can therefore produce either a shared instance or a fresh insta
 
 `resolveParameter()` reads the parameter type and takes one of two paths. The order each path follows, with examples, is in [Understand argument precedence](usage.md#understand-argument-precedence).
 
-- A single named type asks the container first and looks at the manual arguments later. That means a registered class type wins even if you also supplied a manual value in `$args`.
-- A union, intersection or DNF type of classes, interfaces and `null` looks at the next manual argument first, then at the container.
+- A single named type takes the next manual argument when it is an object of that class, then asks the container, and looks at the remaining manual argument only when the container cannot fill it. A passed `null` does not replace the container's object.
+- A union, intersection or DNF type of classes, interfaces and `null` takes the next manual argument when it fits, `null` included, then asks the container.
+
+Both paths read `self` and `parent` as the class that declares the method, or its parent.
 
 Both paths take a manual argument for a class type only when it fits, because `$args` are positional: a route value given to the wrong parameter would shift every value after it.
 
@@ -98,7 +100,7 @@ receives every remaining manual argument as the payload array.
 
 ### Union members are checked without building them
 
-For a union, intersection or DNF type, the resolver first lists the candidates: the member classes that are registered or instantiable, and whose concrete class, read from the registry, is every part of the intersection it belongs to. It only reads the registry and reflection to do this. Building a member to see whether it works is not an option, because `create()` registers the class it builds, and that would change how later parameters resolve.
+For a union, intersection or DNF type, the resolver first lists the candidates: the member classes that are registered or instantiable, and whose object is every part of the intersection it belongs to. The class of that object is the class of the instance already in the container, put there by `get()` or `set()`, or else the concrete class in the registry. It only reads the container, the registry and reflection to do this. Building a member to see whether it works is not an option, because `create()` registers the class it builds, and that would change how later parameters resolve.
 
 Only when exactly one candidate is left does the resolver build it, through `get()` when it is registered and `create()` otherwise, as for a single named type. A failure while building it propagates; no other member is tried.
 
