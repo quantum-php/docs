@@ -397,7 +397,7 @@ What to check:
 
 ### 21. Dependency injection reads the whole parameter type
 
-The container now fills union, intersection and DNF parameter types, see [Union and intersection types](packages/di/usage.md#union-and-intersection-types), and gives a route value or other manual argument only to a parameter it fits. Most code keeps working; these cases change. `ClockInterface`, `MailerInterface` and `NotifierInterface` stand for interfaces of your own.
+The container now fills union, intersection and DNF parameter types, see [Union and intersection types](packages/di/usage.md#union-and-intersection-types), and gives a route value or other manual argument only to a parameter it fits. Most code keeps working; these cases change. `ClockInterface`, `MailerInterface` and `NotifierInterface` stand for interfaces of your own, and `ReportBuilder` for a class of your own.
 
 **A wrong binding fails when it is registered.** `Di::register($concrete, $abstract)` throws a `DiException` when the class is not an instance of the abstract, also for the bindings in a module's `config/dependencies.php`. Such a binding used to fail only when something asked for it; in `config/dependencies.php` it now stops the boot. Fix the pair or remove it.
 
@@ -413,6 +413,8 @@ public function list(string $type)
 ```
 
 **A union parameter that allows `null` or has a default is filled.** Such a parameter used to receive its default or `null` without looking at its type, so `MailerInterface|NotifierInterface|null $sender = null` received `null`. It now receives the class the container can build when only one member can be built, and throws `DiException::ambiguousParameter()` when several can. Narrow the type to the class the code needs, or pass the object.
+
+**A passed object wins over the container.** `Di::create(ReportBuilder::class, [$clock])` gives `$clock` to `__construct(ClockInterface $clock)` when it is a `ClockInterface`. In 3.1 the container's object was used, and `$clock` went to the next parameter or was dropped. A passed `null` does not replace the container's object. Route values are text, so controller actions and hooks are not affected.
 
 ### 22. Check the upgrade
 
