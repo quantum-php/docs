@@ -25,6 +25,7 @@ The registry is responsible for validation during registration:
 - concrete class must exist
 - concrete class must be instantiable
 - abstract key, when provided, must be an existing class or interface
+- concrete class must be an instance of the abstract key
 - abstract key cannot be registered twice
 
 ### `DiContainer`
@@ -76,9 +77,12 @@ The same binding can therefore produce either a shared instance or a fresh insta
 
 `resolveParameters()` loops over reflected parameters and delegates each one to `resolveParameter()`.
 
-`resolveParameter()` prefers container-managed class dependencies first and manual arguments later.
+`resolveParameter()` reads the parameter type and takes one of two paths. The order each path follows, with examples, is in [Understand argument precedence](usage.md#understand-argument-precedence).
 
-That means a registered class type wins even if you also supplied a manual value in `$args`.
+- A single named type asks the container first and looks at the manual arguments later. That means a registered class type wins even if you also supplied a manual value in `$args`.
+- A union, intersection or DNF type of classes, interfaces and `null` looks at the next manual argument first, then at the container.
+
+Both paths take a manual argument for a class type only when it fits, because `$args` are positional: a route value given to the wrong parameter would shift every value after it.
 
 ### Array parameters are special
 
@@ -92,11 +96,15 @@ function handle(array $payload)
 
 receives every remaining manual argument as the payload array.
 
-### Primitive fallback is loose
+### Union members are checked without building them
 
-When a parameter is not a registered class and not an instantiable class, the resolver falls back to positional arguments, then defaults, then `null`.
+For a union, intersection or DNF type, the resolver first lists the candidates: the member classes that are registered or instantiable, and whose concrete class, read from the registry, is every part of the intersection it belongs to. It only reads the registry and reflection to do this. Building a member to see whether it works is not an option, because `create()` registers the class it builds, and that would change how later parameters resolve.
 
-The container itself does not validate whether that `null` is acceptable for the target signature.
+Only when exactly one candidate is left does the resolver build it, through `get()` when it is registered and `create()` otherwise, as for a single named type. A failure while building it propagates; no other member is tried.
+
+### Required parameters fail early
+
+When nothing fills a parameter whose type does not allow `null`, the resolver throws `DiException::parameterNotResolvable()` instead of returning `null`, so the error names the parameter, its method or closure, and its type, rather than surfacing later as a PHP `TypeError` in the call.
 
 ## Callable autowiring model
 
@@ -123,5 +131,8 @@ The package raises `DiException` for its own validation failures:
 - invalid abstract dependency
 - circular dependency
 - invalid callable
+- parameter not resolvable
+- ambiguous parameter
+- a concrete that is not an instance of its abstract
 
 Reflection and PHP type errors are not wrapped universally. Some failures can still surface as native reflection or runtime errors during construction.
