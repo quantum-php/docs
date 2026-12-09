@@ -13,6 +13,7 @@ datetime
 debugbar
 decryptable
 [Dd]ocblocks?
+DNF
 DTOs?
 falsey
 fileinfo

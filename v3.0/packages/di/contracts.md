@@ -19,6 +19,10 @@ When you register or set an abstract key explicitly, that key must already exist
 
 The package does not support arbitrary string service identifiers.
 
+### The concrete must be an instance of the abstract
+
+`register($concrete, $abstract)` and `registerDependencies()` refuse a concrete class that is not an instance of the abstract, through `is_a($concrete, $abstract, true)`, with `DiException::notInstanceOf(...)`.
+
 ### Duplicate registrations are not replaced
 
 A registry key can only be registered once. Re-registering the same abstract throws `DiException::dependencyAlreadyRegistered(...)`.
@@ -76,9 +80,17 @@ A separate abstract key pointing to the same concrete class would get its own ca
 
 ### Registered classes win over manual args
 
-When a parameter type is registered, the resolver injects the shared dependency even if the caller supplied manual values in `$args`.
+When a parameter type is a single class that is registered or instantiable, the resolver injects it even if the caller supplied manual values in `$args`.
 
 Manual arguments are only consumed after typed dependency resolution fails.
+
+### A class parameter takes only a manual argument that fits
+
+A class, interface or enum parameter that the container cannot fill takes the next manual argument only when it is an object of that type, or `null` when the type allows it. Otherwise the argument stays for the next parameter. Untyped parameters, built-in types and unions with a built-in member other than `null` take the next argument as it is.
+
+### Union, intersection and DNF types
+
+A parameter whose type has only classes, interfaces and `null` is filled in this order: a manual argument that fits, the one class the container can build, the default value, `null` when allowed. When the container can build more than one, the resolver throws `DiException::ambiguousParameter(...)`, also when the type allows `null` or has a default. See [Union and intersection types](usage.md#union-and-intersection-types).
 
 ### Array-typed parameters receive all remaining args
 
@@ -86,14 +98,13 @@ For an `array` parameter, the resolver returns the remaining `$args` array as-is
 
 It does not shift one array element.
 
-### Unresolvable parameters fall back to defaults or `null`
+### Required parameters are never filled with `null`
 
-When the resolver cannot produce a value from typed dependencies or manual args, it returns:
+When the resolver cannot produce a value from the container or the manual args, it returns:
 
 1. the default value, if present
-2. otherwise `null`
-
-The package does not throw its own exception for missing required scalar values.
+2. `null`, if the parameter is untyped or its type allows `null`
+3. otherwise it throws `DiException::parameterNotResolvable(...)`, naming the parameter, the method or closure and the type
 
 ## Callable contracts
 
@@ -142,5 +153,9 @@ The package defines dedicated messages for:
 - invalid abstract dependencies
 - circular dependency chains
 - invalid callable input
+- parameters that cannot be resolved
+- parameters that match more than one dependency
+
+A binding whose concrete is not an instance of its abstract uses the shared `notInstanceOf()` message.
 
 All package-level validation errors use `Quantum\Di\Exceptions\DiException`.
