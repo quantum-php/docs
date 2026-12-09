@@ -395,7 +395,26 @@ What to check:
 - **`Env`**: `getAppEnv()` still returns the name as text, because an application can name its own environments. Compare it with `Env::STAGING->value`, or use `isStaging()` and the other `is...()` checks. See [Supported environment names](packages/environment/overview.md#supported-environment-names).
 - **A subclass of a factory** that overrides `get()` or `resolve()` must declare the new parameter type, for example `LoggerType|string|null`, or `ArchiveType|string` for `ArchiveFactory`.
 
-### 21. Check the upgrade
+### 21. Dependency injection reads the whole parameter type
+
+The container now fills union, intersection and DNF parameter types, see [Union and intersection types](packages/di/usage.md#union-and-intersection-types), and gives a route value or other manual argument only to a parameter it fits. Most code keeps working; these cases change. `ClockInterface`, `MailerInterface` and `NotifierInterface` stand for interfaces of your own.
+
+**A wrong binding fails when it is registered.** `Di::register($concrete, $abstract)` throws a `DiException` when the class is not an instance of the abstract, also for the bindings in a module's `config/dependencies.php`. Such a binding used to fail only when something asked for it; in `config/dependencies.php` it now stops the boot. Fix the pair or remove it.
+
+**A required parameter that nothing fills throws a `DiException`.** It used to receive `null`, so the call failed with a PHP `TypeError`. An error handler that caught that `TypeError` needs to catch `Quantum\Di\Exceptions\DiException`. This also covers a controller hook such as `__before(int $id)` on a route without that value: give the parameter a default or allow `null`.
+
+**A class parameter no longer takes a route value.** A parameter typed with an interface that has no binding, an abstract class or an enum takes a manual argument only when it is an object of that type. In `post(?ClockInterface $clock, string $postUuid)`, `$clock` is `null` and the route value goes to `$postUuid`; without the `?`, the call throws for `$clock`. An enum parameter takes a case, not its value as text, so take the route value as text and convert it:
+
+```php
+public function list(string $type)
+{
+    $cacheType = CacheType::from($type);
+}
+```
+
+**A union parameter that allows `null` or has a default is filled.** Such a parameter used to receive its default or `null` without looking at its type, so `MailerInterface|NotifierInterface|null $sender = null` received `null`. It now receives the class the container can build when only one member can be built, and throws `DiException::ambiguousParameter()` when several can. Narrow the type to the class the code needs, or pass the object.
+
+### 22. Check the upgrade
 
 Update the dependencies and run the checks you already use:
 
