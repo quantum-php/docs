@@ -357,7 +357,31 @@ $table->addColumn('email', 'varchar', 255)->index('email');
 
 **Keys moved from `Column` to `Table`.** Migrations call `primary()`, `index()` and the others as before. Only code that uses `Column` itself changes: its key methods, `Column::indexDrop()` and the `Column::ADD_INDEX` and `Column::DROP_INDEX` constants are removed. Read the keys with `Table::getIndexes()` and `Table::getDroppedIndexes()`.
 
-### 20. Check the upgrade
+### 20. More constant classes are enums
+
+3.2 turns more constant classes into PHP enums, with the same case names and values: `AppType`, `ExitCode`, `Env`, `PaginatorType` and the adapter types `ArchiveType`, `AuthType`, `CacheType`, `CaptchaType`, `FileSystemType`, `LangType`, `LoggerType`, `MailerType`, `RateLimitType`, `RendererType` and `SessionType`. **This is a breaking change**, but code that passes a case keeps working: `AppFactory::create(AppType::WEB, $baseDir)`, `logger(LoggerType::DAILY)` and `PaginatorFactory::create(PaginatorType::ARRAY, $params)` are written as before.
+
+As with the enums of 3.1, a case is not its value. Where you need the text or the number, read `->value`.
+
+The adapter factories' `get()` and the helpers `auth()`, `cache()`, `captcha()`, `fs()`, `logger()`, `mailer()` and `session()` take a case or the adapter name as text, so `logger(LoggerType::DAILY)` and `logger('daily')` give the same logger. A config file keeps the adapter name as text:
+
+```php
+// shared/config/cache.php
+'default' => 'file',                 // works
+'default' => CacheType::FILE->value, // works
+'default' => CacheType::FILE,        // throws a TypeError
+```
+
+What to check:
+
+- **A case used as an array key, compared with text, or passed to a `string` parameter** needs `->value`, for example `[CacheType::FILE->value => $settings]`.
+- **`AppFactory::create()`, `AppFactory::destroy()` and `PaginatorFactory::create()`** take only a case. The type as text, such as `AppFactory::create('web', $baseDir)`, throws a `TypeError`. See [App contracts](packages/app/contracts.md) and [Paginator contracts](packages/paginator/contracts.md).
+- **`AppContext::getType()`** returns an `AppType` case, so `getType() === 'web'` is never true. Use `is_web_app()` and `is_console_app()`, or compare with `AppType::WEB`.
+- **`ExitCode`** is an int-backed enum, but `getExitCode()` and `setExitCode()` keep `int`: write `setExitCode(ExitCode::FAILURE->value)`. See [Exit codes](packages/app/contracts.md#exit-codes).
+- **`Env`**: `getAppEnv()` still returns the name as text, because an application can name its own environments. Compare it with `Env::STAGING->value`, or use `isStaging()` and the other `is...()` checks. See [Supported environment names](packages/environment/overview.md#supported-environment-names).
+- **A subclass of a factory** that overrides `get()` or `resolve()` must declare the new parameter type, for example `LoggerType|string|null`, or `ArchiveType|string` for `ArchiveFactory`.
+
+### 21. Check the upgrade
 
 Update the dependencies and run the checks you already use:
 
@@ -373,6 +397,7 @@ Then look for the names this part replaced. Each hit is a section above:
 grep -rnF -e 'Generator::scan(' -e '@dataProvider' -e 'verbose=' -e 'setHierarchy(' -e 'getHierarchy(' -e 'Config\Traits\ValueTrait' -e 'ConfigFileTrait' -e '->all()->' -e 'Environment\Traits\ValueTrait' -e 'EnvFileTrait' -e 'TableTrait' -e 'indexDrop' -e 'ADD_INDEX' -e 'DROP_INDEX' shared modules helpers tests phpunit.xml
 grep -rnE "(dropIndex|modifyColumn)\(" migrations
 grep -rnE "new Setup\([^,]+,[^,]+, *(true|false)" shared modules helpers tests
+grep -rnE -e "(AppFactory::(create|destroy)|PaginatorFactory::create)\('" -e "getType\(\) *[!=]==? *'" -e "=> *[A-Za-z]+Type::[A-Z_]+ *[,)]" -e "setExitCode\(ExitCode::[A-Z]+\)" shared modules helpers tests public
 grep -rnE -e "->(getBool|getInt)\('[^']+'\)" shared modules helpers tests
 grep -nE '^[A-Z0-9_]+= *$' .env
 ```
@@ -668,7 +693,7 @@ What to check:
 - **`Pagination`** keeps its four names (`PAGINATION_CLASS`, `PAGINATION_CLASS_ACTIVE`, `PER_PAGE`, `PAGE`), read with `->value`, for example `Pagination::PER_PAGE->value`. The numbers `FIRST_PAGE_NUMBER`, `MINIMUM_PAGE_ITEMS_COUNT` and `EDGE_PADDING` moved to `PaginationLimit`, where they are constants read without `->value`.
 - **A subclass** that overrides `Table::setAction()` or `Table::addIndex()` must declare the enum types, and one that overrides `Table::addColumn()`, `Table::modifyColumn()` or the `Column` constructor must declare `Type|string`.
 
-The adapter types, `StatusCode`, `ContentType`, `Env` and `ExitCode` stay constant classes.
+The adapter types, `StatusCode`, `ContentType`, `Env` and `ExitCode` stay constant classes in 3.1. 3.2 turns most of them into enums, see [More constant classes are enums](#20-more-constant-classes-are-enums).
 
 ### 12. Typed `.env` and config values
 
