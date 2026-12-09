@@ -3,7 +3,7 @@
 ## `fs()`
 
 ```php
-function fs(?string $adapter = null): FileSystem
+function fs(FileSystemType|string|null $adapter = null): FileSystem
 ```
 
 Use this as the standard entry point.

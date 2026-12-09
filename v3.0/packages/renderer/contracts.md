@@ -16,7 +16,7 @@ Contract rules that affect usage:
 
 ## Factory contract
 
-`RendererFactory::get(?string $adapter = null)` resolves a `Quantum\Renderer\Renderer` instance.
+`RendererFactory::get(RendererType|string|null $adapter = null)` resolves a `Quantum\Renderer\Renderer` instance.
 
 ### Resolution rules
 
