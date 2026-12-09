@@ -63,7 +63,7 @@ The fluent API can:
 - `modifyColumn($name, $type, $constraint)`
 - `renameColumn($oldName, $newName)`
 - `dropColumn($name)`
-- `addIndex($columnName, $indexType, $indexName = null)`
+- `addIndex($columns, $indexType, $indexName = null)`
 - `dropIndex($indexName)`
 - `after($columnName)`
 
@@ -93,18 +93,31 @@ $table->addColumn('settings', 'jsonb'); // PostgreSQL only
 
 The `$indexType` of `addIndex()` is a case of the `Quantum\Database\Enums\Key` enum: `PRIMARY`, `INDEX`, `UNIQUE`, `FULLTEXT` or `SPATIAL`. Only the enum is accepted: text such as `'unique'` throws a `TypeError`.
 
-`addIndex()` adds the index of an existing table, so it works on a table you got with `TableFactory::get()`:
+`index()`, `unique()` and the other key methods sit on a column and index only that column. `addIndex()` names its columns itself, so it is the way to one index over several columns. Picture comments where each user may comment on a post only once: that is `UNIQUE (post_uuid, user_uuid)`. Calling `unique()` on both columns would give two separate unique indexes, which allow only one comment per post and one comment per user.
 
 ```php
 use Quantum\Database\Enums\Key;
 
+$table = $tableFactory->create('comments');
+$table->addColumn('uuid', 'char', 36)->primary();
+$table->addColumn('post_uuid', 'char', 36);
+$table->addColumn('user_uuid', 'char', 36);
+$table->addColumn('content', 'text');
+$table->addIndex(['post_uuid', 'user_uuid'], Key::UNIQUE);
+```
+
+`addIndex()` takes one column or a list, and builds one index over the columns in the order you list them. It is a line of its own after the columns, and works on a new table as well as on one you got with `TableFactory::get()`:
+
+```php
 $table = $tableFactory->get('users');
 $table->addIndex('email', Key::UNIQUE, 'idx_email');
 ```
 
+With `Key::PRIMARY`, the columns join the table's one primary key. An empty list, or a list that names a column twice, throws a `DatabaseException` before any SQL runs.
+
 ### Index names
 
-An index you do not name is called `<table>_<column>_<type>` on every database, for example `users_email_unique` or `posts_user_uuid_index`. This is the name `dropIndex()` takes:
+An index you do not name is called `<table>_<columns>_<type>` on every database, with its columns in key order, for example `users_email_unique`, `posts_user_uuid_index` or `comments_post_uuid_user_uuid_unique`. This is the name `dropIndex()` takes:
 
 ```php
 $table = $tableFactory->get('users');
@@ -115,7 +128,7 @@ A default name longer than 63 bytes, PostgreSQL's limit, keeps its start and end
 
 A column can have several keys, as in `->unique()->index()`. Asking for the same key twice gives one index.
 
-Calling `primary()` on several columns makes one primary key over all of them. On SQLite that key cannot include an `autoIncrement()` column: a `DatabaseException` is thrown before any SQL runs. Other keys cover one column.
+Calling `primary()` on several columns, or `addIndex()` with a list and `Key::PRIMARY`, makes one primary key over all of them. On SQLite that key cannot include an `autoIncrement()` column: a `DatabaseException` is thrown before any SQL runs.
 
 ### Column modifiers
 
@@ -294,9 +307,17 @@ $table = $tableFactory->get('posts');
 $table->dropColumn('user_uuid'); // its index goes with it
 ```
 
-SQLite and PostgreSQL drop every index that uses the column, an index over several columns as a whole. MySQL keeps such an index on its remaining columns.
+Every database drops each index that uses the column, an index over several columns as a whole, so the same migration gives the same table on MySQL, SQLite and PostgreSQL: `UNIQUE (post_uuid, user_uuid)` does not shrink to `UNIQUE (post_uuid)`, which would be another rule. To keep an index over the remaining columns, add it in the same change:
 
-SQLite cannot drop a column while an index uses it, so on SQLite the framework drops those indexes first. It does not find a column that an index uses only in an expression or in its `WHERE`, or a column you drop under a name it got in the same migration, such as one you renamed. The drop then fails and nothing changes. For such an index, call `dropIndex()` in the same change; for such a name, drop the column in a migration of its own.
+```php
+$table = $tableFactory->get('comments');
+$table->dropColumn('user_uuid');
+$table->addIndex('post_uuid', Key::INDEX);
+```
+
+On MySQL, a foreign key can depend on such an index: MySQL serves a foreign key with an existing index that starts with its column. Dropping the index then fails with "needed in a foreign key constraint", and nothing changes. An index for the foreign key column, added in the same change as above, takes over, and the drop goes through. A primary key over several columns keeps its remaining columns on MySQL.
+
+SQLite cannot drop a column while an index uses it, and MySQL would keep the index, so on both the framework drops those indexes first. It does not find a column that an index uses only in an expression or, on SQLite, in its `WHERE`, or a column you drop under a name it got in the same migration, such as one you renamed. The drop then fails and nothing changes. For such an index, call `dropIndex()` in the same change; for such a name, drop the column in a migration of its own.
 
 ### Modifying a column
 

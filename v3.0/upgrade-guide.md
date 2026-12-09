@@ -357,6 +357,20 @@ $table->addColumn('email', 'varchar', 255)->index('email');
 
 **Keys moved from `Column` to `Table`.** Migrations call `primary()`, `index()` and the others as before. Only code that uses `Column` itself changes: its key methods, `Column::indexDrop()` and the `Column::ADD_INDEX` and `Column::DROP_INDEX` constants are removed. Read the keys with `Table::getIndexes()` and `Table::getDroppedIndexes()`.
 
+**`addIndex()` takes a list and works in a new table.** It builds one index over one column or over a list of them, see [Index types](packages/database/schema-builder.md#index-types). A migration that calls `addIndex()` after `TableFactory::create()` now gets the index, where it was ignored, so check that you want it. An empty list, or a list that names a column twice, throws a `DatabaseException`. A class that extends `Table` and overrides `addIndex()` must widen its first parameter:
+
+```php
+public function addIndex(string|array $columns, Key $indexType, ?string $indexName = null): void
+```
+
+**On MySQL, dropping a column drops its indexes as a whole.** An index over several columns used to keep the remaining ones, so `UNIQUE (post_uuid, user_uuid)` became `UNIQUE (post_uuid)`. Now it is dropped, as on SQLite and PostgreSQL. Tables that already exist keep the indexes they have, but a database built from scratch runs your old migrations the new way. Where you need an index over the remaining columns, or a foreign key used the dropped index and the drop fails with "needed in a foreign key constraint", add the index in the same change, see [Dropping an indexed column](packages/database/schema-builder.md#dropping-an-indexed-column):
+
+```php
+$table = $tableFactory->get('comments');
+$table->dropColumn('user_uuid');
+$table->addIndex('post_uuid', Key::INDEX);
+```
+
 ### 20. More constant classes are enums
 
 3.2 turns more constant classes into PHP enums, with the same case names and values: `AppType`, `ExitCode`, `Env`, `PaginatorType` and the adapter types `ArchiveType`, `AuthType`, `CacheType`, `CaptchaType`, `FileSystemType`, `LangType`, `LoggerType`, `MailerType`, `RateLimitType`, `RendererType` and `SessionType`. **This is a breaking change**, but code that passes a case keeps working: `AppFactory::create(AppType::WEB, $baseDir)`, `logger(LoggerType::DAILY)` and `PaginatorFactory::create(PaginatorType::ARRAY, $params)` are written as before.
@@ -394,8 +408,8 @@ composer phpstan
 Then look for the names this part replaced. Each hit is a section above:
 
 ```bash
-grep -rnF -e 'Generator::scan(' -e '@dataProvider' -e 'verbose=' -e 'setHierarchy(' -e 'getHierarchy(' -e 'Config\Traits\ValueTrait' -e 'ConfigFileTrait' -e '->all()->' -e 'Environment\Traits\ValueTrait' -e 'EnvFileTrait' -e 'TableTrait' -e 'indexDrop' -e 'ADD_INDEX' -e 'DROP_INDEX' shared modules helpers tests phpunit.xml
-grep -rnE "(dropIndex|modifyColumn)\(" migrations
+grep -rnF -e 'Generator::scan(' -e '@dataProvider' -e 'verbose=' -e 'setHierarchy(' -e 'getHierarchy(' -e 'Config\Traits\ValueTrait' -e 'ConfigFileTrait' -e '->all()->' -e 'Environment\Traits\ValueTrait' -e 'EnvFileTrait' -e 'TableTrait' -e 'indexDrop' -e 'ADD_INDEX' -e 'DROP_INDEX' -e 'extends Table' shared modules helpers tests phpunit.xml
+grep -rnE "(dropIndex|modifyColumn|addIndex|dropColumn)\(" migrations
 grep -rnE "new Setup\([^,]+,[^,]+, *(true|false)" shared modules helpers tests
 grep -rnE -e "(AppFactory::(create|destroy)|PaginatorFactory::create)\('" -e "getType\(\) *[!=]==? *'" -e "=> *[A-Za-z]+Type::[A-Z_]+ *[,)]" -e "setExitCode\(ExitCode::[A-Z]+\)" shared modules helpers tests public
 grep -rnE -e "->(getBool|getInt)\('[^']+'\)" shared modules helpers tests
