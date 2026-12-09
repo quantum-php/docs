@@ -65,7 +65,7 @@ Only the adapter-specific payload is required:
 ## Important constraints
 
 - The package only ships the two built-in adapter types above.
-- Unsupported adapter names fail with `PaginatorException::adapterNotSupported(...)`.
+- The type is a `PaginatorType` case. The type as text, such as `'array'`, fails with a `TypeError`.
 - Missing required adapter parameters fail with `PaginatorException::missingRequiredParams(...)`.
 - `Paginator` forwards calls to its adapter. Calling a method the adapter does not implement fails with `PaginatorException::methodNotSupported(...)`.
 - Page numbers are not normalized. If you pass a page beyond the available range, the paginator keeps that page number and the current page data can be empty.
