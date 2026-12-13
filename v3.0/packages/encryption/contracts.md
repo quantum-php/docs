@@ -54,7 +54,8 @@ Asymmetric encrypt/decrypt calls have a looser failure contract after constructi
 The package helpers add another contract above the raw adapters:
 
 - `crypto_encode($data, ...)` always serializes the input before encrypting it
-- `crypto_decode($encrypted, ...)` decrypts first, then attempts `@unserialize(...)`
+- `crypto_decode($encrypted, ...)` returns a string that is not base64 unchanged; any other string it decrypts first, then attempts `@unserialize(...)`
+- `crypto_decode()` rebuilds objects only for symmetric data, and only while its third argument, `$allowObjects`, is `true` (the default)
 
 If `unserialize(...)` returns anything other than `false`, that value is returned.
 

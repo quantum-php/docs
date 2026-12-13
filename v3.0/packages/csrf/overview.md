@@ -2,7 +2,7 @@
 
 Csrf gives you a small session-backed token guard for state-changing requests.
 
-Use it when you need to issue a token during page rendering and verify that the same request later posts it back before you mutate application state.
+The router uses it for you: every `POST`, `PUT`, `PATCH` and `DELETE` request must send a valid token, so another site cannot submit a form on behalf of a signed-in user. Your part is to put the token in the form, or to switch the check off for a route that cannot send one.
 
 ## What the package provides
 
@@ -18,10 +18,10 @@ Render a token into a form:
 <input type="hidden" name="csrf-token" value="<?= csrf_token(); ?>">
 ```
 
-Validate it before handling a state-changing request:
+The router checks it before the action runs. An API or a webhook has no form to carry the token, so switch the check off on its route:
 
 ```php
-csrf()->checkToken(request());
+$route->post('webhook', 'WebhookController', 'handle')->csrf(false);
 ```
 
 ## How it works in practice

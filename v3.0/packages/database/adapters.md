@@ -46,9 +46,12 @@ Supported operators are:
 
 Special cases:
 
-- `#=#` builds a raw column-to-column equality expression such as `profiles.country = events.country`
-- passing `['fn' => '...']` as the value emits a raw right-hand-side expression instead of a bound parameter
-- grouped OR conditions are built by passing nested criteria arrays to `criterias(...)`
+- `#=#` compares two columns, such as `profiles.country = events.country`; both sides must be column names
+- a value made with `db()->expression('...')` is written into the query as raw SQL instead of a bound parameter (see [Compare with an SQL expression](usage.md#compare-with-an-sql-expression))
+- an array is accepted as a value only with `IN` and `NOT IN`
+- grouped OR conditions are built by passing nested criteria arrays to `criterias(...)`; the operator and the column of each condition are checked
+
+Where a column name is written into the SQL (`#=#`, expressions and OR groups), it must be `column` or `table.column`, made of letters, digits and `_`, and not starting with a digit. Any other name throws a `DatabaseException`.
 
 ### Result behavior
 

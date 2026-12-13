@@ -91,8 +91,6 @@ use Quantum\Http\Response;
 
 class ProfileController
 {
-    protected bool $csrfVerification = true;
-
     public function update(Request $request, string $id): Response
     {
         return response()->json([

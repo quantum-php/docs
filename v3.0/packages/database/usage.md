@@ -53,9 +53,21 @@ $events = $eventModel
     ->get();
 ```
 
-For Idiorm, a criteria value shaped like `['fn' => 'date("now")']` is inserted as a raw SQL expression.
-
 If you need paging, pair `offset()` with `limit()`. Quantum treats offset as part of a bounded result window rather than a standalone skip.
+
+### Compare with an SQL expression
+
+On the SQL adapter a criteria value is bound as a parameter, so request input is safe as a value. The exception is the `#=#` operator, whose value is a column name. Sometimes the value is not data but SQL, for example the database's own clock. Write it with `db()->expression()`:
+
+```php
+$events = $eventModel
+    ->criteria('started_at', '>=', db()->expression('NOW()'))
+    ->get();
+```
+
+The expression goes into the query exactly as you write it, so never put user input in it. The column must be a plain name, `column` or `table.column`. When the column itself needs SQL, such as `DATE(created_at)`, write the query with `Database::query()`.
+
+Expressions work on the SQL adapter only. SleekDB has no SQL and throws a `DatabaseException`.
 
 ## Joining related models
 

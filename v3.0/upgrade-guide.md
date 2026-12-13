@@ -1,6 +1,6 @@
 # Upgrade Guide
 
-This guide summarizes the changes to make when you upgrade a Quantum project. It has three parts: [3.1 to 3.2](#upgrading-from-31-to-32), [3.0 to 3.1](#upgrading-from-30-to-31) and [2.x to 3.0](#upgrading-from-2x-to-30).
+This guide summarizes the changes to make when you upgrade a Quantum project. It has four parts: [3.1 to 3.2](#upgrading-from-31-to-32), [the security update 3.0.4 and 3.1.3](#security-update-304-and-313), [3.0 to 3.1](#upgrading-from-30-to-31) and [2.x to 3.0](#upgrading-from-2x-to-30).
 
 ## Upgrading from 3.1 to 3.2
 
@@ -454,6 +454,60 @@ grep -nE '^[A-Z0-9_]+= *$' .env
 The last command lists the empty values in `.env`. A hit matters only when the key is read with `env_bool()` or `env_int()` and a default.
 
 Finally, open a page with `app.debug` on to check the toolbar, sign in once if you use JWT, and run one `php qt` command.
+
+## Security update: 3.0.4 and 3.1.3
+
+These two releases fix five security problems, so update as soon as you can: to 3.0.4 on the 3.0 line, or to 3.1.3 on the 3.1 line. The changes are the same in both. The [security advisories](https://github.com/quantum-php/framework/security/advisories) describe each problem.
+
+Some fixes change how the framework behaves. Go through the points below before you deploy.
+
+### 1. Write requests need a CSRF token
+
+Every `POST`, `PUT`, `PATCH` and `DELETE` request is checked for a CSRF token, for controllers and closures. Before, a controller was checked only when it declared `$csrfVerification = true`, and a closure never was.
+
+- **Forms** must send the token. The forms of the `DemoWeb` template already do; add `<input type="hidden" name="csrf-token" value="<?= csrf_token(); ?>">` to your own.
+- **JavaScript requests** can send it in the `X-csrf-token` header.
+- **APIs and webhooks** have no token. Add `->csrf(false)` to the route or its group, or their write requests fail with "CSRF Token is missing".
+- **Controllers with `public bool $csrfVerification = false;`**, such as those of a generated API module, keep working. The property is deprecated, so move the setting to the route when you can. If a controller declares it as `protected` or `private`, remove it: its write requests fail with a PHP error.
+- **Actions that call `csrf()->checkToken()`** must stop doing so, because the router has already used the token.
+
+See [Csrf usage](packages/csrf/usage.md) for examples.
+
+### 2. Remembered users sign in once more
+
+Cookies are signed now, and a cookie set before the update has no signature. A user with a remember-me cookie signs in again.
+
+For a cookie your own application set before the update, `cookie()->get()` returns the encrypted text, not `null` and not the old value. Check the value before you use it, and set the cookie again.
+
+If you store an object in a cookie, store an array instead: an object comes back as `__PHP_Incomplete_Class`. See [Cookie usage](packages/cookie/usage.md).
+
+### 3. Raw SQL in criteria uses `db()->expression()`
+
+An array with an `fn` key is no longer written into the query as SQL. Search your code for `'fn'` and replace it:
+
+```php
+// before
+$eventModel->criteria('started_at', '>=', ['fn' => 'NOW()']);
+
+// after
+$eventModel->criteria('started_at', '>=', db()->expression('NOW()'));
+```
+
+With an expression, with `#=#` and in an OR group, the column must be a plain `column` or `table.column`. Anything else, such as `DATE(created_at)`, throws a `DatabaseException`; write such a query with `Database::query()`. See [Compare with an SQL expression](packages/database/usage.md#compare-with-an-sql-expression).
+
+### 4. JSONP callbacks must be function names
+
+`response()->jsonp()` throws an `HttpException` when the callback is not a JavaScript function name, such as `handleData` or `app.handlers.done`.
+
+### 5. Objects in asymmetric encryption
+
+`crypto_decode()` with `CryptorType::ASYMMETRIC` no longer rebuilds objects. Encrypt an array instead. See [Data that comes from outside](packages/encryption/helpers.md#data-that-comes-from-outside).
+
+### 6. Check the update
+
+- submit a form, and send a write request to each API and webhook route
+- sign in with "remember me", close the browser and open the site again
+- search your code for `'fn'`, `#=#`, `jsonp(` and `checkToken(`
 
 ## Upgrading from 3.0 to 3.1
 
