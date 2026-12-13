@@ -1,0 +1,11 @@
+$schema: https://api.gitbook.com/gitbook-docs.yaml
+site:
+  title: QuantumPHP
+  structure:
+    - type: space
+      key: space-quantumphp
+      title: QuantumPHP
+      path: quantumphp
+      default: true
+      content:
+        directory: ./
