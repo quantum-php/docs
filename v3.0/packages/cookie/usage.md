@@ -36,7 +36,7 @@ Arguments:
 
 ## Store structured data
 
-Cookie values are serialized before encryption, so arrays and other serializable values can round-trip through the API:
+Cookie values are serialized before encryption, so strings, numbers and arrays come back as you stored them:
 
 ```php
 cookie()->set('preferences', ['theme' => 'dark', 'compact' => true], 3600);
@@ -44,7 +44,20 @@ cookie()->set('preferences', ['theme' => 'dark', 'compact' => true], 3600);
 $preferences = cookie()->get('preferences');
 ```
 
+Store an array, not an object. A cookie comes from the browser, so the package never rebuilds an object from it: a stored object comes back as `__PHP_Incomplete_Class`.
+
 Keep payloads small. This package does not add cookie size management or chunking.
+
+## Read a cookie your application did not set
+
+A theme switcher or an analytics script may set its own cookies in the browser. They are not signed, so `get()` returns them as the text the browser sent:
+
+```php
+// document.cookie = "theme=dark" in the browser
+$theme = cookie()->get('theme'); // 'dark'
+```
+
+The same happens to a signed cookie that someone changed: it no longer matches its signature, so you get its raw text, not a decrypted value. Anything a visitor can write may end up in `get()`, so validate the value before you use it, like any other request input.
 
 ## Delete one cookie or clear all cookies
 
@@ -57,4 +70,4 @@ cookie()->flush();
 
 ## Integration notes
 
-The package relies on Quantum encryption helpers under the hood. If encryption cannot encode or decode a value, the cookie call fails instead of falling back to plaintext.
+Encryption and signing both use `APP_KEY`. When you change the key, the cookies set before no longer match their signature and are returned as text, so users who were remembered by a cookie sign in again.
