@@ -416,7 +416,20 @@ public function list(string $type)
 
 **A passed object wins over the container.** `Di::create(ReportBuilder::class, [$clock])` gives `$clock` to `__construct(ClockInterface $clock)` when it is a `ClockInterface`. In 3.1 the container's object was used, and `$clock` went to the next parameter or was dropped. A passed `null` does not replace the container's object. Route values are text, so controller actions and hooks are not affected.
 
-### 22. Check the upgrade
+### 22. The URI of a test request
+
+Tests that build a request with `request()->create()` now get the same URI a real request has, with the leading slash and the query string. `setUri()` keeps the leading slash too. **This is a breaking change** for tests that compare `getUri()` or `route_uri()`:
+
+```php
+request()->create('GET', '/en/posts?q=php');
+
+request()->getUri(); // 3.1: en/posts
+                     // 3.2: /en/posts?q=php
+```
+
+Update the expected values in those tests. `getUri()` and `route_uri()` give the same values as before in real requests. `current_url()` is fixed there: it used to repeat the slash after the host and the query string. If your code works around that, remove the workaround. See [URI segments](packages/http/request.md#uri-segments).
+
+### 23. Check the upgrade
 
 Update the dependencies and run the checks you already use:
 
@@ -434,6 +447,7 @@ grep -rnE "(dropIndex|modifyColumn|addIndex|dropColumn)\(" migrations
 grep -rnE "new Setup\([^,]+,[^,]+, *(true|false)" shared modules helpers tests
 grep -rnE -e "(AppFactory::(create|destroy)|PaginatorFactory::create)\('" -e "getType\(\) *[!=]==? *'" -e "=> *[A-Za-z]+Type::[A-Z_]+ *[,)]" -e "setExitCode\(ExitCode::[A-Z]+\)" shared modules helpers tests public
 grep -rnE -e "->(getBool|getInt)\('[^']+'\)" shared modules helpers tests
+grep -rnE "(getUri|setUri|route_uri)\(" tests
 grep -nE '^[A-Z0-9_]+= *$' .env
 ```
 
