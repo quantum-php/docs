@@ -6,6 +6,8 @@ This guide summarizes the changes to make when you upgrade a Quantum project. It
 
 3.2 raises the PHP minimum to 8.2 and moves the dependencies to their newest versions that run on it. Most applications only update `composer.json`; the sections below say where code or setup needs a change.
 
+If you come from 3.1.2 or older, read [Security update: 3.0.4 and 3.1.3](#security-update-304-and-313) as well. 3.2 contains all of those changes, with one difference: `$csrfVerification = false` no longer works (see [section 23](#23-the-csrf-check-is-switched-off-on-the-route)).
+
 ### 1. Platform and dependencies
 
 **PHP 8.2 or newer.** An application on PHP 8.1 stays on 3.1.x. Check `php -v`, the `php` constraint in your `composer.json` (`^8.2`) and the PHP versions your CI runs.
@@ -429,7 +431,21 @@ request()->getUri(); // 3.1: en/posts
 
 Update the expected values in those tests. `getUri()` and `route_uri()` give the same values as before in real requests. `current_url()` is fixed there: it used to repeat the slash after the host and the query string. If your code works around that, remove the workaround. See [URI segments](packages/http/request.md#uri-segments).
 
-### 23. Check the upgrade
+### 23. The CSRF check is switched off on the route
+
+The controller property `$csrfVerification` has no effect in 3.2. A controller with `public bool $csrfVerification = false;` is checked for a CSRF token like any other, so its `POST`, `PUT`, `PATCH` and `DELETE` requests fail with "CSRF Token is missing". API modules generated with 3.1.2 or older have this property.
+
+Remove the property and switch the check off on the route or its group:
+
+```php
+$route->group('api', function ($route) {
+    $route->post('posts', 'PostController', 'create');
+})->csrf(false);
+```
+
+A controller with `public bool $csrfVerification = true;` only needs the property removed, because the check is on by default. See [Switch the check off for an API or a webhook](packages/csrf/usage.md#switch-the-check-off-for-an-api-or-a-webhook).
+
+### 24. Check the upgrade
 
 Update the dependencies and run the checks you already use:
 
@@ -442,7 +458,7 @@ composer phpstan
 Then look for the names this part replaced. Each hit is a section above:
 
 ```bash
-grep -rnF -e 'Generator::scan(' -e '@dataProvider' -e 'verbose=' -e 'setHierarchy(' -e 'getHierarchy(' -e 'Config\Traits\ValueTrait' -e 'ConfigFileTrait' -e '->all()->' -e 'Environment\Traits\ValueTrait' -e 'EnvFileTrait' -e 'TableTrait' -e 'indexDrop' -e 'ADD_INDEX' -e 'DROP_INDEX' -e 'extends Table' shared modules helpers tests phpunit.xml
+grep -rnF -e 'Generator::scan(' -e '@dataProvider' -e 'verbose=' -e 'setHierarchy(' -e 'getHierarchy(' -e 'Config\Traits\ValueTrait' -e 'ConfigFileTrait' -e '->all()->' -e 'Environment\Traits\ValueTrait' -e 'EnvFileTrait' -e 'TableTrait' -e 'indexDrop' -e 'ADD_INDEX' -e 'DROP_INDEX' -e 'extends Table' -e 'csrfVerification' shared modules helpers tests phpunit.xml
 grep -rnE "(dropIndex|modifyColumn|addIndex|dropColumn)\(" migrations
 grep -rnE "new Setup\([^,]+,[^,]+, *(true|false)" shared modules helpers tests
 grep -rnE -e "(AppFactory::(create|destroy)|PaginatorFactory::create)\('" -e "getType\(\) *[!=]==? *'" -e "=> *[A-Za-z]+Type::[A-Z_]+ *[,)]" -e "setExitCode\(ExitCode::[A-Z]+\)" shared modules helpers tests public

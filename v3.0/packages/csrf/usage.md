@@ -58,8 +58,6 @@ A route's own setting wins over its group's, so `->csrf()` on one route inside t
 
 Keep the check on for every route that a browser reaches with a session cookie, and protect the other routes in a different way, such as an access token or a signature.
 
-The older way, `public bool $csrfVerification = false;` on the controller, still works but is deprecated and is removed in 3.2. The setting of the route or group wins over it. The property must be `public`: with a `protected` or `private` one, the write requests of that controller fail with a PHP error.
-
 ## Check a token yourself
 
 On a route with the check switched off, you can still validate a token where you need it:

@@ -34,8 +34,7 @@ What decides whether a request is checked, in this order:
 
 1. `csrf(true)` or `csrf(false)` on the route
 2. `csrf(true)` or `csrf(false)` on its group
-3. `public bool $csrfVerification = false;` on the controller, which is deprecated
-4. otherwise the request is checked
+3. otherwise the request is checked
 
 See [Switch the check off for an API or a webhook](usage.md#switch-the-check-off-for-an-api-or-a-webhook) for examples.
 
