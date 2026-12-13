@@ -68,7 +68,7 @@ $route->patch('posts/[id=:num]', 'PostController', 'update');
 $route->delete('my-posts/delete/[uuid=:any]', 'PostManagementController', 'delete');
 ```
 
-Each of these is the same as writing the route with `add()`, for example `$route->add('posts/[id=:num]', 'PATCH', 'PostController', 'update')`. Like `POST`, these requests are checked for a CSRF token when the controller enables it (see [CSRF-aware controller dispatch](#csrf-aware-controller-dispatch)), and `PUT` and `PATCH` bodies are read like a `POST` body (see [Request Handling](request.md)).
+Each of these is the same as writing the route with `add()`, for example `$route->add('posts/[id=:num]', 'PATCH', 'PostController', 'update')`. Like `POST`, these requests are checked for a CSRF token (see [CSRF verification](#csrf-verification)), and `PUT` and `PATCH` bodies are read like a `POST` body (see [Request Handling](request.md)).
 
 ## Multi-method routes
 
@@ -230,13 +230,15 @@ If those methods exist on the controller, they are called around the main action
 
 This is useful for setup work such as layout configuration or shared page preparation.
 
-## CSRF-aware controller dispatch
+## CSRF verification
 
-The dispatcher checks whether a controller enables CSRF verification through a `csrfVerification` property.
+Every `POST`, `PUT`, `PATCH` and `DELETE` request is checked for a CSRF token before its action or closure runs. A route that receives requests without a token, such as an API route or a webhook, switches the check off:
 
-If that property is enabled and the request method requires verification, Quantum checks the CSRF token before continuing.
+```php
+$route->post('webhook', 'WebhookController', 'handle')->csrf(false);
+```
 
-That means route dispatch is not only about matching a URL. It also participates in request safety.
+It works on a route group too. See [Csrf usage](../packages/csrf/usage.md) for forms, JavaScript requests and APIs.
 
 ## Inspecting routes from the CLI
 

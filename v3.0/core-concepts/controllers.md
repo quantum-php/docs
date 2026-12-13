@@ -57,8 +57,6 @@ From the upstream default API module template:
 ```php
 class MainController
 {
-    public bool $csrfVerification = false;
-
     public function index(): Response
     {
         return response()->json([
@@ -73,7 +71,6 @@ This shows a few important ideas:
 
 - the action returns a `Response` object
 - the controller can return JSON directly
-- CSRF behavior can be controlled on the controller
 
 ## Example: a simple web controller
 
@@ -137,11 +134,7 @@ This keeps controllers cleaner and more focused.
 
 ## Controllers and CSRF verification
 
-Quantum's dispatcher checks a controller property named `csrfVerification`.
-
-If that property is enabled and the request method requires CSRF checking, the framework verifies the token before the action runs.
-
-So controller classes can participate directly in request protection.
+A controller needs no code for CSRF protection: the token of a `POST`, `PUT`, `PATCH` or `DELETE` request is checked before the action runs. Whether a route is checked is set on the route (see [CSRF verification](routing.md#csrf-verification)).
 
 ## Controllers and modules
 
