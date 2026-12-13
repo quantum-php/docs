@@ -232,7 +232,7 @@ If the URI is `null`, `getAllSegments()` returns `['zero_segment']`.
 
 ## CSRF token lookup
 
-`getCsrfToken()` checks the request payload first and then the header `X-<TOKEN_KEY>`.
+`getCsrfToken()` checks the `csrf-token` field of the request first and then the `X-csrf-token` header.
 
 The first match wins.
 
