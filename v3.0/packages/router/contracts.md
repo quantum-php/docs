@@ -80,21 +80,9 @@ For controller routes:
 
 ## Controller request contracts
 
-Use the controller property below when a route should participate in CSRF checks for state-changing request methods:
+Router asks the CSRF package to validate every `POST`, `PUT`, `PATCH` and `DELETE` request before the action or closure runs, unless the route or its group is set to `csrf(false)`. Calling `csrf()` on the route builder before any route or group throws a `RouteException`.
 
-```php
-class AccountController
-{
-    protected bool $csrfVerification = true;
-
-    public function update(Request $request): Response
-    {
-        // ...
-    }
-}
-```
-
-When that property is enabled, Router asks the CSRF package to validate the request before the action runs.
+See the [Csrf contracts](../csrf/contracts.md#route-verification-contract) for what decides whether a request is checked.
 
 ## Integration checks
 

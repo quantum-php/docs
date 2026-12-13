@@ -23,16 +23,29 @@ Behavior:
 ## `crypto_decode()`
 
 ```php
-function crypto_decode(string $encryptedData, string $type = CryptorType::SYMMETRIC)
+function crypto_decode(string $encryptedData, string $type = CryptorType::SYMMETRIC, bool $allowObjects = true)
 ```
 
 Behavior:
 
-1. resolves a cryptor through `CryptorFactory::get($type)`
-2. decrypts the string
-3. runs `@unserialize(...)` on the decrypted result
-4. returns the unserialized value when that result is not `false`
-5. otherwise returns the decrypted string
+1. returns the string as it is when it is not base64, because then it is not encrypted
+2. resolves a cryptor through `CryptorFactory::get($type)`
+3. decrypts the string
+4. runs `@unserialize(...)` on the decrypted result, and rebuilds objects only when they are allowed
+5. returns the unserialized value when that result is not `false`
+6. otherwise returns the decrypted string
+
+### Data that comes from outside
+
+Rebuilding an object can run code of its class, so it is safe only for data that your application wrote. When the encrypted value comes from a browser or another system, pass `false` as the third argument:
+
+```php
+$data = crypto_decode($payload, CryptorType::SYMMETRIC, false);
+```
+
+An encrypted object then comes back as `__PHP_Incomplete_Class`; strings, numbers and arrays are not affected. Asymmetric data never rebuilds objects, whatever you pass, because anyone with the public key can encrypt it.
+
+Encryption hides a value but does not prove that it is unchanged. If a visitor can change the encrypted text, sign it as well; the Cookie package does this for you.
 
 ## Type and lifecycle caveats
 
@@ -62,7 +75,7 @@ So helper consumers should not rely on exact `false` round-tripping.
 
 Current framework code uses these helpers in at least two places:
 
-- Cookie storage encrypts values before writing and decrypts on read
+- Cookie storage encrypts and signs values before writing, and decrypts only signed values on read
 - Session storage encrypts values before storing and decrypts on read
 
 That makes symmetric mode part of the framework's default data-at-rest behavior for those packages.

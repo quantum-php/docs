@@ -16,6 +16,8 @@ $decoded = crypto_decode($payload);
 
 With the default symmetric type, `crypto_decode($payload)` returns the original PHP value shape after decryption and unserialization.
 
+When the payload comes from outside your application, see [Data that comes from outside](helpers.md#data-that-comes-from-outside).
+
 ## Choosing a cryptor type
 
 ```php
@@ -71,6 +73,6 @@ You can also inspect the concrete adapter with `getAdapter()` when debugging int
 
 - no API for custom ciphers or custom RSA settings
 - no persisted public/private key management
-- no authenticated payload metadata beyond what OpenSSL and the current wrapper format provide
+- no signature: the package does not detect that an encrypted value was changed
 - asymmetric encrypt/decrypt failures are not normalized into package exceptions once the adapter is constructed
 - helper decoding does not preserve boolean `false` exactly

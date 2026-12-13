@@ -115,6 +115,9 @@ The package mostly raises `DatabaseException` for adapter/config/operator failur
 
 - unsupported adapter key
 - unsupported query operator
+- on the SQL adapter, a column name that is not `column` or `table.column`, where the name is written into the SQL
+- on the SQL adapter, an array value with an operator other than `IN` or `NOT IN`
+- an SQL expression as a criteria value on SleekDB
 - missing or incorrect database config
 - a `driver` without a schema dialect, when `TableFactory` builds a `Table`
 - a `FULLTEXT` or `SPATIAL` key on SQLite or PostgreSQL, which have no such keys

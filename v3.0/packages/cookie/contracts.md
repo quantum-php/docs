@@ -15,7 +15,7 @@ flush(): void
 
 ### `all()`
 
-Returns all currently stored cookies after decrypting each value.
+Returns all currently stored cookies, each value read as `get()` reads it.
 
 Use it when you need the full cookie bag in application form instead of encrypted transport form.
 
@@ -33,7 +33,10 @@ That means these values behave as absent:
 
 ### `get()`
 
-Returns the decrypted value for a present cookie.
+Returns the value of a present cookie:
+
+- with a valid signature, the decrypted value; strings, numbers and arrays come back as they were stored, and an object comes back as `__PHP_Incomplete_Class`
+- without a valid signature, the text the browser sent, unchanged
 
 Returns `null` when `has()` is false.
 
@@ -48,7 +51,7 @@ Writes the cookie in two places:
 
 The lifetime argument is relative, not absolute. Passing `3600` means "expire in one hour".
 
-Values are serialized and encrypted before storage.
+Values are serialized, encrypted and signed before storage. The signature is an HMAC-SHA256 with a key derived from `APP_KEY`, and the cookie holds `<encrypted value>.<signature>`.
 
 ### `delete()`
 
@@ -62,6 +65,6 @@ Deletes every cookie key currently available in the wrapper by calling `delete()
 
 ## Failure behavior
 
-`all()`, `get()`, and `set()` depend on encryption helpers. If encryption or decryption fails, the package surfaces that exception.
+Without `APP_KEY`, writing a cookie and reading a signed one throw an `AppException`.
 
-There is no plaintext fallback mode.
+With the key in place, a value that was changed or not set by the application does not throw on read. It is returned as text and is never decrypted or unserialized.

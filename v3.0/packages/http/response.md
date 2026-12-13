@@ -126,7 +126,13 @@ Notable behavior:
 <callback>(<json>)
 ```
 
-The callback name is used as provided. The package does not validate or sanitize it.
+The callback name usually comes from the request, and the browser runs the response as a script. So `jsonp()` accepts only a JavaScript function name, such as `handleData` or `app.handlers.done`, and throws an `HttpException` for anything else:
+
+```php
+return response()->jsonp((string) request()->get('callback'), ['status' => 'success']);
+```
+
+A request without a `callback` throws the exception too, because an empty name is not valid.
 
 ### XML
 

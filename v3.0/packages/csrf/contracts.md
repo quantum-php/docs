@@ -26,17 +26,29 @@ Practical effect:
 
 If you want a fresh token after a successful submission, call `csrf_token()` or `generateToken()` again after validation cleared the previous one.
 
+## Route verification contract
+
+The router calls `checkToken()` for every `POST`, `PUT`, `PATCH` and `DELETE` request, for controller and closure routes. It runs after the middlewares, and before `__before()` and the action.
+
+What decides whether a request is checked, in this order:
+
+1. `csrf(true)` or `csrf(false)` on the route
+2. `csrf(true)` or `csrf(false)` on its group
+3. otherwise the request is checked
+
+See [Switch the check off for an API or a webhook](usage.md#switch-the-check-off-for-an-api-or-a-webhook) for examples.
+
 ## Validation contract
 
 ```php
 csrf()->checkToken(request());
 ```
 
-`checkToken()` requires the request to expose a token under `csrf-token`.
+`checkToken()` reads the token from the `csrf-token` field of the request, or from the `X-csrf-token` header when the field is missing.
 
 Validation rules:
 
-1. if the request does not contain a token, the package throws `CsrfException`
+1. if neither of them holds a token, the package throws `CsrfException`
 2. if the request token does not exactly match the session token, the package throws `CsrfException`
 3. if the tokens match, the package returns `true`
 
