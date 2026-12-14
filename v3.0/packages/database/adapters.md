@@ -48,10 +48,21 @@ Special cases:
 
 - `#=#` compares two columns, such as `profiles.country = events.country`; both sides must be column names
 - a value made with `db()->expression('...')` is written into the query as raw SQL instead of a bound parameter (see [Compare with an SQL expression](usage.md#compare-with-an-sql-expression))
-- an array is accepted as a value only with `IN` and `NOT IN`
-- grouped OR conditions are built by passing nested criteria arrays to `criterias(...)`; the operator and the column of each condition are checked
+- an array is accepted as a value only with `IN` and `NOT IN`, and each of its items must be a single value: text, a number, a boolean, `null` or an object with `__toString()`. Any other item, such as a nested array, throws a `DatabaseException`
+- grouped OR conditions are built by passing nested criteria arrays to `criterias(...)`; they take every operator above, and the operator and the column of each condition are checked (see [Group conditions with OR](usage.md#group-conditions-with-or))
 
 Where a column name is written into the SQL (`#=#`, expressions and OR groups), it must be `column` or `table.column`, made of letters, digits and `_`, and not starting with a digit. Any other name throws a `DatabaseException`.
+
+Column names are quoted in every criteria, so a reserved word such as `order` works as a column name. On PostgreSQL a quoted name is case-sensitive: write it exactly as it is in the database.
+
+In a query with a join, a column without a table name is handled by its operator, in `criteria()` and in OR groups alike:
+
+| Operator | Column without a table name |
+|---|---|
+| `=` `!=` `>` `>=` `<` `<=` `LIKE` `NOT LIKE` | gets the name of the model's own table |
+| `IN` `NOT IN` `NULL` `NOT NULL` `#=#`, and any operator with an expression | stays as it is, so the database rejects it as ambiguous when both tables have the column |
+
+Writing the table name, as in `users.id`, works with all of them.
 
 ### Result behavior
 

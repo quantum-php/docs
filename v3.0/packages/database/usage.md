@@ -39,7 +39,9 @@ $users = $userModel
     ->get();
 ```
 
-You can also group OR criteria by nesting them inside `criterias(...)`:
+### Group conditions with OR
+
+Conditions are joined with AND. To find events that match any of several conditions, nest them in an array inside `criterias(...)`:
 
 ```php
 $events = $eventModel
@@ -52,6 +54,41 @@ $events = $eventModel
     )
     ->get();
 ```
+
+The conditions in the nested array are joined with OR, and the group is joined with the rest by AND. So this finds the music and design events in Ireland.
+
+A group takes the same operators as `criteria()`, and they can be mixed:
+
+```php
+$events = $eventModel
+    ->criterias([
+        ['id', 'IN', [1, 4]],
+        ['title', 'LIKE', '%Music%'],
+        ['started_at', '>=', '2027-01-01'],
+    ])
+    ->get();
+```
+
+On the SQL adapter a group can also use `NULL`, `NOT NULL` and `#=#`, for example `['started_at', 'NULL']` for events without a date.
+
+The keys of the group do not matter, so you can build it from optional filters and drop the empty ones with `array_filter()`. This finds the events that match at least one of the filters given:
+
+```php
+$filters = array_filter([
+    'title' => $title ? ['title', 'LIKE', '%' . $title . '%'] : null,
+    'country' => $country ? ['country', '=', $country] : null,
+]);
+
+if ($filters) {
+    $eventModel->criterias($filters);
+}
+
+$events = $eventModel->get();
+```
+
+Keep the `if`: an empty group is an error.
+
+### Limit the result
 
 If you need paging, pair `offset()` with `limit()`. Quantum treats offset as part of a bounded result window rather than a standalone skip.
 
@@ -79,6 +116,20 @@ $users = $userModel
     ->criteria('profiles.firstname', '=', 'Jane')
     ->get();
 ```
+
+Both tables can have a column with the same name, such as `id`. On the SQL adapter, write the table name to say which one you mean, in `criteria()` and in an OR group alike:
+
+```php
+$users = $userModel
+    ->joinTo($profileModel)
+    ->criterias([
+        ['users.id', 'IN', [1, 2]],
+        ['profiles.country', '=', 'Ireland'],
+    ])
+    ->get();
+```
+
+Always write the table name for a column of the joined table. A plain name, as in `['country', '=', 'Ireland']`, is looked up in the model's own table, so here it fails with a database error because `users` has no `country`.
 
 Backend-specific notes:
 
