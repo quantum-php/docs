@@ -551,7 +551,47 @@ function url_with_lang(string $lang): string
 - **A page not found view that calls `t()`** takes its language from the query, the header or the default, because no route matched. For `/es/missing` it used to be Spanish.
 - **A language without translation files** no longer throws "Translation files not found." on the first `t()`. The page shows the keys, such as `common.read_more`. `LangException::translationsNotFound()` is deprecated, so remove a `catch` that waits for it.
 
-### 25. Check the upgrade
+### 25. Column names in SQL criteria
+
+This concerns models on the SQL adapter. Applications on SleekDB can skip it.
+
+**OR groups in a query with a join.** A column without a table name now belongs to the model's own table, as it already did in `criteria()`. Give every column of the joined table its table name:
+
+```php
+// before
+$eventModel
+    ->joinTo($userEventModel)
+    ->criterias([
+        ['title', '=', 'Music'],
+        ['user_id', '=', 1],
+    ]);
+
+// after
+$eventModel
+    ->joinTo($userEventModel)
+    ->criterias([
+        ['title', '=', 'Music'],
+        ['user_events.user_id', '=', 1],
+    ]);
+```
+
+A name you miss gives a database error such as `Unknown column`, not wrong rows. See [Joining related models](packages/database/usage.md#joining-related-models).
+
+**Exact names on PostgreSQL.** The column names of a `#=#` criteria, and of a criteria with a `db()->expression()` value, are now quoted, and PostgreSQL reads a quoted name exactly as it is written. If the column in the database is `createdat`:
+
+```php
+// before
+$eventModel->criteria('createdAt', '>=', db()->expression('NOW()'));
+
+// after
+$eventModel->criteria('createdat', '>=', db()->expression('NOW()'));
+```
+
+On every database, a word of SQL such as `CURRENT_DATE` is now read as a column name in these two places. Write it in the expression instead: `criteria('started_at', '<=', db()->expression('CURRENT_DATE'))`.
+
+**Lists for `IN` and `NOT IN`.** A list with a nested array, such as `[1, [2, 3]]`, throws a `DatabaseException`. It used to search for the text `Array` without an error.
+
+### 26. Check the upgrade
 
 Update the dependencies and run the checks you already use:
 
@@ -570,12 +610,13 @@ grep -rnE "new Setup\([^,]+,[^,]+, *(true|false)" shared modules helpers tests
 grep -rnE -e "(AppFactory::(create|destroy)|PaginatorFactory::create)\('" -e "getType\(\) *[!=]==? *'" -e "=> *[A-Za-z]+Type::[A-Z_]+ *[,)]" -e "setExitCode\(ExitCode::[A-Z]+\)" shared modules helpers tests public
 grep -rnE -e "->(getBool|getInt)\('[^']+'\)" shared modules helpers tests
 grep -rnE "(getUri|setUri|route_uri)\(" tests
+grep -rnE "criterias\(|#=#|expression\(" shared modules
 grep -rnE 'string \$lang\b' modules/*/src/Controllers
 ls modules/*/config/lang.php
 grep -nE '^[A-Z0-9_]+= *$' .env
 ```
 
-The `ls` command finds nothing to move when it reports that no such file exists. The last command lists the empty values in `.env`. A hit matters only when the key is read with `env_bool()` or `env_int()` and a default.
+A hit for `criterias(` matters only when the query has a join, and one for `#=#` or `expression(` mostly on PostgreSQL. The `ls` command finds nothing to move when it reports that no such file exists. The last command lists the empty values in `.env`. A hit matters only when the key is read with `env_bool()` or `env_int()` and a default.
 
 Finally, open a page with `app.debug` on to check the toolbar, sign in once if you use JWT, and run one `php qt` command.
 
