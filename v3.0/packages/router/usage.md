@@ -70,6 +70,28 @@ $route->get('search/[term=:any]?', 'SearchController', 'index');
 
 Read matched values through `route_params()` or `route_param('name')`.
 
+## Put the language in the URL
+
+Write the language segment as the `@lang` token, with `?` when the URL may leave it out:
+
+```php
+$route->get('@lang?/posts', 'PostController', 'posts');
+$route->get('@lang?/post/[uuid=:any]', 'PostController', 'post');
+```
+
+Read its value with `route_token('lang')`. It is not in `route_params()`, and it is not passed to the action:
+
+```php
+// For /es/post/abc
+route_token('lang');   // 'es'
+route_params();        // ['uuid' => 'abc']
+
+// For /post/abc
+route_token('lang');   // null
+```
+
+See [The language in the URL](../../core-concepts/routing.md#the-language-in-the-url) for what the token matches and where it can stand.
+
 ## Return `Response` from handlers
 
 ```php

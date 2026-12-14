@@ -34,6 +34,12 @@ Supported parameter types:
 - `:num` digits only
 - `:any` any characters except `/`
 
+A route can also carry the language of the page, with the `@lang` token (see [The language in the URL](../../core-concepts/routing.md#the-language-in-the-url)):
+
+```php
+$route->get('@lang?/posts', 'PostController', 'posts');   // /posts, /en/posts, /es/posts
+```
+
 ## What matters operationally
 
 - Route matching is first-match-wins.
