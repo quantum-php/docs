@@ -55,7 +55,7 @@ $events = $eventModel
     ->get();
 ```
 
-The conditions in the nested array are joined with OR. On the SQL adapter the group is put in brackets and joined with the rest by AND, so this finds the music and design events in Ireland.
+The conditions in the nested array are joined with OR, and the group is joined with the rest by AND. So this finds the music and design events in Ireland.
 
 A group takes the same operators as `criteria()`, and they can be mixed:
 

@@ -591,7 +591,29 @@ On every database, a word of SQL such as `CURRENT_DATE` is now read as a column 
 
 **Lists for `IN` and `NOT IN`.** A list with a nested array, such as `[1, [2, 3]]`, throws a `DatabaseException`. It used to search for the text `Array` without an error.
 
-### 26. Check the upgrade
+### 26. Query results on SleekDB
+
+This concerns models on SleekDB, the default database of the starter project. Your code stays the same, but two kinds of queries return other rows than before.
+
+**OR groups next to other conditions** can return fewer rows. Take this query:
+
+```php
+$eventModel->criterias(
+    [
+        ['title', '=', 'Music'],
+        ['title', '=', 'Design'],
+    ],
+    ['country', '=', 'Ireland']
+);
+```
+
+It used to return the music events of every country, because the last condition applied only to `Design`. Now it returns the music and design events in Ireland. On a model with `SoftDeletes`, such a search no longer returns deleted records.
+
+**Values with special characters**, such as `john@example.com` or `What?`, are found by `criteria()` and `criterias()`. A dot or a question mark was enough to find nothing. In a `LIKE` value, write `\%` and `\_` to search for a real `%` and `_`.
+
+The framework now requires `rakibtg/sleekdb` 2.14 or newer. This matters only when your own `composer.json` holds it at an older version.
+
+### 27. Check the upgrade
 
 Update the dependencies and run the checks you already use:
 
@@ -616,7 +638,7 @@ ls modules/*/config/lang.php
 grep -nE '^[A-Z0-9_]+= *$' .env
 ```
 
-A hit for `criterias(` matters only when the query has a join, and one for `#=#` or `expression(` mostly on PostgreSQL. The `ls` command finds nothing to move when it reports that no such file exists. The last command lists the empty values in `.env`. A hit matters only when the key is read with `env_bool()` or `env_int()` and a default.
+A hit for `criterias(` matters when the query has a join or, on SleekDB, when an OR group stands next to other conditions, and one for `#=#` or `expression(` mostly on PostgreSQL. The `ls` command finds nothing to move when it reports that no such file exists. The last command lists the empty values in `.env`. A hit matters only when the key is read with `env_bool()` or `env_int()` and a default.
 
 Finally, open a page with `app.debug` on to check the toolbar, sign in once if you use JWT, and run one `php qt` command.
 
