@@ -28,11 +28,20 @@ The remote adapters can cache their answers through the Cache package, and they 
 `LangFactory` resolves the active language in this order:
 
 1. `?lang=...` query parameter
-2. configured URL segment from the request path
+2. the `@lang` token of the matched route, such as `es` in `/es/articles`
 3. `Accept-Language` request header
 4. `lang.default_locale`
 
-Only values present in `lang.supported` are accepted from the request. Unsupported request values are ignored and the factory falls back to `lang.default_locale`.
+For example, with `en` and `es` supported, `en` as the default, and the route `@lang?/articles`:
+
+| Request | Language | Taken from |
+|---|---|---|
+| `/es/articles?lang=en` | `en` | the query |
+| `/es/articles` with `Accept-Language: en` | `es` | the URL |
+| `/articles` with `Accept-Language: es` | `es` | the header |
+| `/articles` | `en` | the default |
+
+Only values present in `lang.supported` are accepted from the request. An unsupported language in the query or the header is skipped, and the next source is tried. An unsupported language in the URL, such as `/fr/articles`, matches no route, so the visitor gets the page not found response.
 
 The fallback itself is not checked against `lang.supported`. If `lang.default_locale` is set, Quantum uses it even when it is not listed in the supported-language array.
 

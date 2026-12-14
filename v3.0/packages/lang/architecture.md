@@ -9,12 +9,13 @@ The package has three layers: `LangFactory` builds a `Lang` per adapter, `Lang` 
 On each call it:
 
 1. registers `LangFactory` in the DI container if needed and resolves it
-2. imports `config/lang.php` when the `lang` config key is not present yet
+2. imports the `lang` config when it is not loaded yet
 3. takes the adapter name from the argument or from `lang.default`
-4. detects the language from the request
-5. returns the cached `Lang` for that adapter, creating it on the first call
+4. returns the cached `Lang` for that adapter; on the first call it detects the language from the request and creates it
 
-The language is detected on every call but used only when the instance is created. After that, the instance keeps its language until `setLang()` changes it.
+The language is detected once per request, when the instance is created. Every later `t()` or `current_lang()` in that request uses the same language, until `setLang()` changes it. The next request detects it again.
+
+In a web request the `lang` config is already there at that point: it is loaded during the boot, because the routes need `lang.supported` for their `@lang` token. No module is matched yet at that moment, which is why a module's own `config/lang.php` is not read. The language itself is detected later, when the route has matched.
 
 `file` adapters are created with the language and the `lang.file` block. `deepl` and `google_translate` adapters also get a new `HttpClient`.
 
@@ -24,11 +25,19 @@ The language is detected on every call but used only when the instance is create
 
 `?lang=<value>` has highest priority.
 
-### URL segment
+### Route token
 
-The URL strategy reads `request()->getSegment(config()->getInt('lang.url_segment'))`. A `lang.url_segment` value that is not a whole number throws a `ConfigException`.
+The URL strategy reads `request()->getRouteToken('lang')`, the value of the `@lang` token in the matched route. The factory does not look at the URL itself, so the position of the language and a module prefix make no difference:
 
-There is one routing-specific adjustment: when the current route has a prefix and `lang.url_segment` is `1`, the factory increments the segment index to `2`. That keeps the language lookup aligned with prefixed routes.
+| Route | URL | Token value |
+|---|---|---|
+| `@lang?/articles` | `/es/articles` | `es` |
+| `@lang?/articles`, module prefix `admin/blog` | `/admin/blog/es/articles` | `es` |
+| `archive/@lang/articles` | `/archive/es/articles` | `es` |
+| `@lang?/articles` | `/articles` | `null`, the header is tried next |
+| `articles` | `/articles` | `null`, the header is tried next |
+
+The value needs no check against `lang.supported`, because the router matches only those languages. See [Router architecture](../router/architecture.md#1-build).
 
 ### Header fallback
 
@@ -64,7 +73,7 @@ Each file is required and imported under its basename. That means this structure
 
 loads both files into the `messages` namespace. Because module files are imported after shared files, later imports can replace or extend earlier values for the same file/key paths.
 
-When neither location has a file, loading throws `LangException::translationsNotFound()`.
+When neither location has a file, the loaded translations are empty and every lookup returns its key. `LangException::translationsNotFound()` is deprecated: nothing in the framework throws it, and it will be removed in 3.3.0.
 
 `setLang()` with a different language clears the loaded translations, so the next lookup loads the new language.
 
@@ -84,6 +93,6 @@ With the `file` adapter, `t($key, $params)` behaves like this:
 
 - if the key exists, return the translated string
 - if params are passed, apply placeholder substitution
-- if the key does not exist, return the original key
+- if the key does not exist, or the language has no translation files, return the original key
 
 Missing keys fall back to the key string (not `null`). With a remote adapter, the result is the provider's translation of the source text described above.

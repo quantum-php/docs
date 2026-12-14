@@ -27,18 +27,18 @@ The collected entries go straight to the collectors. `render()` never writes the
 
 The debugger never builds a database connection or a mailer the request did not use.
 
-The `routes` entry holds the route's methods, pattern, module, controller and action (`Closure` for a closure route), name, group, prefix, middlewares and params, plus the view path; values that are not set are left out:
+The `routes` entry holds the route's methods, pattern, module, controller and action (`Closure` for a closure route), name, group, prefix, middlewares, params and [route tokens](../router/helpers.md#route-token-helpers), plus the view path; values that are not set are left out:
 
 ```php
 [
     'Methods' => 'GET',
-    'Pattern' => '/[:alpha:2]?/posts',
+    'Pattern' => '/@lang?/post/[uuid=:any]',
     'Module' => 'Web',
     'Controller' => 'Modules\Web\Controllers\PostController',
-    'Action' => 'posts',
-    'Name' => 'posts',
-    'Params' => ['_segment0' => 'en'],
-    'View' => 'Web/Views/post/post',
+    'Action' => 'post',
+    'Params' => ['uuid' => '8d2f7c1e'],
+    'Tokens' => ['lang' => 'en'],
+    'View' => 'Web/Views/post/single',
 ]
 ```
 

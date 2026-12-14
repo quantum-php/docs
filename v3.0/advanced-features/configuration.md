@@ -126,7 +126,7 @@ The command writes `shared/config/session.php`, and from then on the application
 php qt config:publish Session --module=Web
 ```
 
-This writes `modules/Web/config/session.php`, which applies to the `Web` module. The other modules keep using `shared/config` or the default. The command's options are listed under [Package config](../cli/console-commands.md#package-config).
+This writes `modules/Web/config/session.php`, which applies to the `Web` module. The other modules keep using `shared/config` or the default. The `lang` config is the exception: it is loaded once for the whole application, before a module is matched, so publish it without `--module` (see [Configure the languages](../packages/lang/usage.md#configure-the-languages)). The command's options are listed under [Package config](../cli/console-commands.md#package-config).
 
 ### Your file replaces the default
 
