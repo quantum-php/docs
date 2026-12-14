@@ -257,7 +257,7 @@ In a `Toolkit` module, register `email/delete/[:any]` and `database/delete` with
 
 In 3.2, eleven packages ship a default config file and use it when the application has none: `cache`, `captcha`, `cors`, `fs`, `lang`, `logging`, `mailer`, `rate_limit`, `session`, `view` and `view_cache`. See [Package Defaults](advanced-features/configuration.md#package-defaults). The `cors` file also takes new keys, see the next section.
 
-**An existing application needs no change.** Its files in `shared/config` and in the modules are still read first, and a file of its own replaces the default as a whole.
+**An existing application needs no change.** Its files in `shared/config` and in the modules are still read first, and a file of its own replaces the default as a whole. Only a module's `lang.php` is no longer read, see [section 24](#24-the-language-in-the-url-is-the-lang-token).
 
 **Optional: delete the files you never changed.** A new project no longer carries these files, and yours can go too when its values match the framework's. Compare before you delete, for example:
 
@@ -445,7 +445,113 @@ $route->group('api', function ($route) {
 
 A controller with `public bool $csrfVerification = true;` only needs the property removed, because the check is on by default. See [Switch the check off for an API or a webhook](packages/csrf/usage.md#switch-the-check-off-for-an-api-or-a-webhook).
 
-### 24. Check the upgrade
+### 24. The language in the URL is the `@lang` token
+
+3.2 reads the language from the `@lang` token of the matched route, see [The language in the URL](core-concepts/routing.md#the-language-in-the-url). The setting `lang.url_segment` is removed. Modules generated with 3.1 write the language as `[:alpha:2]?`. Such a route still matches, but `/es/posts` is then shown in the language of the browser or the default one, **without an error**.
+
+An application whose URLs carry no language only needs steps 3 and 4.
+
+**Step 1: write `@lang?` in the routes.**
+
+```php
+// before
+$route->get('[:alpha:2]?', 'PageController', 'home')->name('home');
+$route->get('[:alpha:2]?/post/[uuid=:any]', 'PostController', 'post');
+
+// after
+$route->get('@lang?', 'PageController', 'home')->name('home');
+$route->get('@lang?/post/[uuid=:any]', 'PostController', 'post');
+```
+
+Do this in the route file of every module, for example with `sed`:
+
+```bash
+sed -i 's/\[:alpha:2\]?/@lang?/g' modules/*/src/routes/routes.php
+```
+
+Check each changed line: a `[:alpha:2]?` that stands for something else than the language, such as a country code, must stay as it is. A named segment such as `[lang=:alpha:2]?` needs the same change by hand.
+
+**Step 2: remove `$lang` from the actions of these routes.** The token is not passed to the action:
+
+```php
+// before
+public function post(Request $request, ?string $lang, string $postUuid): Response
+public function delete(?string $lang, string $postUuid): Response
+
+// after
+public function post(Request $request, string $postUuid): Response
+public function delete(string $postUuid): Response
+```
+
+Where the action used `$lang`, call `current_lang()`:
+
+```php
+return redirect(base_url(true) . '/' . current_lang() . '/my-posts');
+```
+
+In an API module, remove `$lang` from the same methods in `src/Controllers/OpenApi` too.
+
+Change a route and its action together. With only the route changed, the action stops with "The parameter `$postUuid` of `...` with the type `string` cannot be resolved." With only the action changed, there is no error: for `/es/post/abc`, `$postUuid` is `es`.
+
+**Step 3: clean up `shared/config/lang.php`.** Delete `url_segment`, and check that `supported` lists every language your URLs use:
+
+```php
+// before
+return [
+    'supported' => ['en', 'es'],
+    'default' => 'file',
+    'default_locale' => 'en',
+    'url_segment' => 1,
+];
+
+// after
+return [
+    'supported' => ['en', 'es'],
+    'default' => 'file',
+    'default_locale' => 'en',
+];
+```
+
+A language that is not listed, such as `/fr/posts`, now gets the page not found response. It used to show the page in another language.
+
+**Step 4: move a module's own `lang.php`.** A file such as `modules/Web/config/lang.php` is no longer read, because the languages are needed before a module is matched. Move its values to `shared/config/lang.php` and delete it. The translations in `modules/Web/resources/lang` stay where they are.
+
+**Step 5: update the language switcher.** A project created from the starter project has its own copy of `url_with_lang()` in `helpers/functions.php`, which reads `url_segment`. Replace the function:
+
+```php
+function url_with_lang(string $lang): string
+{
+    if (!in_array($lang, (array) config()->get('lang.supported'))) {
+        $lang = config()->get('lang.default_locale');
+    }
+
+    $uri = (string) route_uri();
+
+    $langPosition = array_search('@lang', explode('/', str_replace('?', '', trim((string) current_route(), '/'))), true);
+
+    if ($langPosition === false) {
+        return base_url() . $uri;
+    }
+
+    $path = strtok($uri, '?');
+    $query = substr($uri, strlen($path));
+
+    $segments = array_filter(explode('/', $path), fn (string $segment): bool => $segment !== '');
+
+    array_splice($segments, $langPosition, route_token('lang') === null ? 0 : 1, [$lang]);
+
+    return base_url() . '/' . implode('/', $segments) . $query;
+}
+```
+
+[Link to the same page in another language](packages/lang/usage.md#link-to-the-same-page-in-another-language) shows the links it builds.
+
+**Two smaller changes:**
+
+- **A page not found view that calls `t()`** takes its language from the query, the header or the default, because no route matched. For `/es/missing` it used to be Spanish.
+- **A language without translation files** no longer throws "Translation files not found." on the first `t()`. The page shows the keys, such as `common.read_more`. `LangException::translationsNotFound()` is deprecated, so remove a `catch` that waits for it.
+
+### 25. Check the upgrade
 
 Update the dependencies and run the checks you already use:
 
@@ -458,16 +564,18 @@ composer phpstan
 Then look for the names this part replaced. Each hit is a section above:
 
 ```bash
-grep -rnF -e 'Generator::scan(' -e '@dataProvider' -e 'verbose=' -e 'setHierarchy(' -e 'getHierarchy(' -e 'Config\Traits\ValueTrait' -e 'ConfigFileTrait' -e '->all()->' -e 'Environment\Traits\ValueTrait' -e 'EnvFileTrait' -e 'TableTrait' -e 'indexDrop' -e 'ADD_INDEX' -e 'DROP_INDEX' -e 'extends Table' -e 'csrfVerification' shared modules helpers tests phpunit.xml
+grep -rnF -e 'Generator::scan(' -e '@dataProvider' -e 'verbose=' -e 'setHierarchy(' -e 'getHierarchy(' -e 'Config\Traits\ValueTrait' -e 'ConfigFileTrait' -e '->all()->' -e 'Environment\Traits\ValueTrait' -e 'EnvFileTrait' -e 'TableTrait' -e 'indexDrop' -e 'ADD_INDEX' -e 'DROP_INDEX' -e 'extends Table' -e 'csrfVerification' -e 'url_segment' -e ':alpha:2' -e 'translationsNotFound' shared modules helpers tests phpunit.xml
 grep -rnE "(dropIndex|modifyColumn|addIndex|dropColumn)\(" migrations
 grep -rnE "new Setup\([^,]+,[^,]+, *(true|false)" shared modules helpers tests
 grep -rnE -e "(AppFactory::(create|destroy)|PaginatorFactory::create)\('" -e "getType\(\) *[!=]==? *'" -e "=> *[A-Za-z]+Type::[A-Z_]+ *[,)]" -e "setExitCode\(ExitCode::[A-Z]+\)" shared modules helpers tests public
 grep -rnE -e "->(getBool|getInt)\('[^']+'\)" shared modules helpers tests
 grep -rnE "(getUri|setUri|route_uri)\(" tests
+grep -rnE 'string \$lang\b' modules/*/src/Controllers
+ls modules/*/config/lang.php
 grep -nE '^[A-Z0-9_]+= *$' .env
 ```
 
-The last command lists the empty values in `.env`. A hit matters only when the key is read with `env_bool()` or `env_int()` and a default.
+The `ls` command finds nothing to move when it reports that no such file exists. The last command lists the empty values in `.env`. A hit matters only when the key is read with `env_bool()` or `env_int()` and a default.
 
 Finally, open a page with `app.debug` on to check the toolbar, sign in once if you use JWT, and run one `php qt` command.
 
@@ -779,6 +887,7 @@ return [
 
 - `default` is the adapter: `file` (translation files, the behavior you had), `deepl` or `google_translate`. A missing value throws a `LangException`.
 - `default_locale` is the language used when none is detected. It holds what `default` held before.
+- `url_segment` stays in 3.1. 3.2 removes it, see [The language in the URL is the `@lang` token](#24-the-language-in-the-url-is-the-lang-token).
 - Remove `enabled`. `Lang::isEnabled()` is removed too, because it no longer affected anything; delete the calls.
 - Translation files load on first use now, not during the web boot.
 
