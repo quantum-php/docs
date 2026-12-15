@@ -36,19 +36,19 @@ This proxies `request()->getCurrentUrl()`.
 
 ## Redirect helpers
 
-### `redirect(string $url, int $code = StatusCode::FOUND): Response`
+### `redirect(string $url, StatusCode|int $code = StatusCode::FOUND): Response`
 
 This returns `response()->redirect($url, $code)`.
 
 Because it returns the response object, callers can continue mutating headers or body state afterward.
 
-### `redirectWith(string $url, array $data, int $code = StatusCode::FOUND): Response`
+### `redirectWith(string $url, array $data, StatusCode|int $code = StatusCode::FOUND): Response`
 
 This helper stores `$data` into the session under `ReservedKeys::PREV_REQUEST` and then returns a redirect response.
 
 The helper overwrites any previous value already stored under that session key.
 
-### `back(array $data = [], int $code = StatusCode::FOUND): Response`
+### `back(array $data = [], StatusCode|int $code = StatusCode::FOUND): Response`
 
 This returns `response()->back($data, $code)`. It is the shorter form of `redirect(get_referrer() ?? base_url())`:
 
@@ -102,7 +102,7 @@ if ($post->isEmpty()) {
 }
 ```
 
-A browser gets your HTML error page, rendered from `partial('errors' . DS . StatusCode::NOT_FOUND)`. A client that wants JSON, decided by [`Request::expectsJson()`](request.md#does-the-client-want-json), gets:
+A browser gets your HTML error page, rendered from the `errors/404` partial. A client that wants JSON, decided by [`Request::expectsJson()`](request.md#does-the-client-want-json), gets:
 
 ```json
 {"status": "error", "message": "Page not found"}

@@ -375,11 +375,11 @@ $table->addIndex('post_uuid', Key::INDEX);
 
 ### 20. More constant classes are enums
 
-3.2 turns more constant classes into PHP enums, with the same case names and values: `AppType`, `ExitCode`, `Env`, `PaginatorType` and the adapter types `ArchiveType`, `AuthType`, `CacheType`, `CaptchaType`, `FileSystemType`, `LangType`, `LoggerType`, `MailerType`, `RateLimitType`, `RendererType` and `SessionType`. **This is a breaking change**, but code that passes a case keeps working: `AppFactory::create(AppType::WEB, $baseDir)`, `logger(LoggerType::DAILY)` and `PaginatorFactory::create(PaginatorType::ARRAY, $params)` are written as before.
+3.2 turns more constant classes into PHP enums, with the same case names and values: `AppType`, `ExitCode`, `Env`, `PaginatorType`, `StatusCode`, `ContentType` and the adapter types `ArchiveType`, `AuthType`, `CacheType`, `CaptchaType`, `CryptorType`, `DatabaseType`, `FileSystemType`, `LangType`, `LoggerType`, `MailerType`, `RateLimitType`, `RendererType` and `SessionType`. **This is a breaking change**, but code that passes a case keeps working: `AppFactory::create(AppType::WEB, $baseDir)`, `logger(LoggerType::DAILY)`, `PaginatorFactory::create(PaginatorType::ARRAY, $params)` and `response()->json($data, StatusCode::NOT_FOUND)` are written as before.
 
 As with the enums of 3.1, a case is not its value. Where you need the text or the number, read `->value`.
 
-The adapter factories' `get()` and the helpers `auth()`, `cache()`, `captcha()`, `fs()`, `logger()`, `mailer()` and `session()` take a case or the adapter name as text, so `logger(LoggerType::DAILY)` and `logger('daily')` give the same logger. A config file keeps the adapter name as text:
+The adapter factories' `get()` and the helpers `auth()`, `cache()`, `captcha()`, `fs()`, `logger()`, `mailer()` and `session()`, and the type of `crypto_encode()` and `crypto_decode()`, take a case or the adapter name as text, so `logger(LoggerType::DAILY)` and `logger('daily')` give the same logger. A config file keeps the adapter name as text:
 
 ```php
 // shared/config/cache.php
@@ -395,7 +395,14 @@ What to check:
 - **`AppContext::getType()`** returns an `AppType` case, so `getType() === 'web'` is never true. Use `is_web_app()` and `is_console_app()`, or compare with `AppType::WEB`.
 - **`ExitCode`** is an int-backed enum, but `getExitCode()` and `setExitCode()` keep `int`: write `setExitCode(ExitCode::FAILURE->value)`. See [Exit codes](packages/app/contracts.md#exit-codes).
 - **`Env`**: `getAppEnv()` still returns the name as text, because an application can name its own environments. Compare it with `Env::STAGING->value`, or use `isStaging()` and the other `is...()` checks. See [Supported environment names](packages/environment/overview.md#supported-environment-names).
-- **A subclass of a factory** that overrides `get()` or `resolve()` must declare the new parameter type, for example `LoggerType|string|null`, or `ArchiveType|string` for `ArchiveFactory`.
+- **`StatusCode` and `ContentType`**: the response methods and the redirect helpers take a case or the plain value, so `json($data, StatusCode::NOT_FOUND)`, `json($data, 404)` and `setContentType(ContentType::JSON)` all work. `getStatusCode()` and `getContentType()` return the plain value, so `getStatusCode() === StatusCode::NOT_FOUND` is never true: compare with `StatusCode::NOT_FOUND->value`. See [Status handling](packages/http/response.md#status-handling).
+- **A parameter typed `int` with a `StatusCode` case as its default** throws a `TypeError`, because a case is not a number. A module generated from the `DemoApi` template before 3.2 has one in `Middlewares/BaseMiddleware.php`. Type the parameter `StatusCode|int`, or generate the module again:
+
+  ```php
+  protected function respondWithError(Request $request, $message, StatusCode|int $status = StatusCode::UNPROCESSABLE_ENTITY): Response
+  ```
+
+- **A subclass of a factory** that overrides `get()` or `resolve()` must declare the new parameter type, for example `LoggerType|string|null`, or `ArchiveType|string` for `ArchiveFactory`. The same goes for a subclass of `Response` that overrides a method taking a status or a content type: `StatusCode|int` or `ContentType|string`.
 
 ### 21. Dependency injection reads the whole parameter type
 
@@ -984,7 +991,7 @@ What to check:
 - **`Pagination`** keeps its four names (`PAGINATION_CLASS`, `PAGINATION_CLASS_ACTIVE`, `PER_PAGE`, `PAGE`), read with `->value`, for example `Pagination::PER_PAGE->value`. The numbers `FIRST_PAGE_NUMBER`, `MINIMUM_PAGE_ITEMS_COUNT` and `EDGE_PADDING` moved to `PaginationLimit`, where they are constants read without `->value`.
 - **A subclass** that overrides `Table::setAction()` or `Table::addIndex()` must declare the enum types, and one that overrides `Table::addColumn()`, `Table::modifyColumn()` or the `Column` constructor must declare `Type|string`.
 
-The adapter types, `StatusCode`, `ContentType`, `Env` and `ExitCode` stay constant classes in 3.1. 3.2 turns most of them into enums, see [More constant classes are enums](#20-more-constant-classes-are-enums).
+The adapter types, `StatusCode`, `ContentType`, `Env` and `ExitCode` stay constant classes in 3.1. 3.2 turns them into enums, see [More constant classes are enums](#20-more-constant-classes-are-enums).
 
 ### 12. Typed `.env` and config values
 

@@ -19,10 +19,12 @@ The package is built from these parts:
 
 ## Supported types
 
-`Quantum\Encryption\Enums\CryptorType` defines the only supported factory types:
+`Quantum\Encryption\Enums\CryptorType` is a string-backed enum with the only supported factory types:
 
-- `CryptorType::SYMMETRIC`
-- `CryptorType::ASYMMETRIC`
+- `CryptorType::SYMMETRIC` (`'symmetric'`)
+- `CryptorType::ASYMMETRIC` (`'asymmetric'`)
+
+`CryptorFactory::get()` and the helpers take a case or its value as text, so `crypto_encode($value, CryptorType::ASYMMETRIC)` and `crypto_encode($value, 'asymmetric')` use the same cryptor.
 
 Any other type passed to `CryptorFactory::get()` or the helpers fails with `CryptorException::adapterNotSupported(...)`.
 

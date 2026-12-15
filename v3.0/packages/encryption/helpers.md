@@ -5,7 +5,7 @@ The package exposes two global helpers.
 ## `crypto_encode()`
 
 ```php
-function crypto_encode($data, string $type = CryptorType::SYMMETRIC): string
+function crypto_encode($data, CryptorType|string $type = CryptorType::SYMMETRIC): string
 ```
 
 Behavior:
@@ -23,7 +23,7 @@ Behavior:
 ## `crypto_decode()`
 
 ```php
-function crypto_decode(string $encryptedData, string $type = CryptorType::SYMMETRIC, bool $allowObjects = true)
+function crypto_decode(string $encryptedData, CryptorType|string $type = CryptorType::SYMMETRIC, bool $allowObjects = true)
 ```
 
 Behavior:
