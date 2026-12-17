@@ -226,11 +226,7 @@ Remembered users then sign in once more, with their OTP.
 
 A module generated from the `DemoWeb` or `Toolkit` template before 3.2 keeps its own copy of the routes and views, so it keeps deleting and signing out through `GET` links. In 3.2 these templates register those routes with `post()`, and the pages send a form instead of following a link. Bring an older module in line by hand, or move its own changes into a module generated from the 3.2 template.
 
-Find the routes to change:
-
-```bash
-grep -rnE "get\('[^']*(delete|signout)" modules/*/src/routes
-```
+Look in the `src/routes/routes.php` of each such module for `get()` routes that delete something or sign out.
 
 In a `DemoWeb` module:
 
@@ -259,11 +255,7 @@ In 3.2, eleven packages ship a default config file and use it when the applicati
 
 **An existing application needs no change.** Its files in `shared/config` and in the modules are still read first, and a file of its own replaces the default as a whole. Only a module's `lang.php` is no longer read, see [section 24](#24-the-language-in-the-url-is-the-lang-token).
 
-**Optional: delete the files you never changed.** A new project no longer carries these files, and yours can go too when its values match the framework's. Compare before you delete, for example:
-
-```bash
-diff shared/config/session.php vendor/quantum/framework/src/Session/config/session.php
-```
+**Optional: delete the files you never changed.** A new project no longer carries these files, and yours can go too when its values match the framework's. Compare your file with the framework's default, for example `shared/config/session.php` with `vendor/quantum/framework/src/Session/config/session.php`, before you delete it.
 
 When you need the file again, `php qt config:publish Session` copies the default back, see [Package config](cli/console-commands.md#package-config). Keep a file whose values you changed.
 
@@ -277,11 +269,7 @@ In 3.2, CORS has its own [Cors package](packages/cors/overview.md), and `cors.ph
 The CORS option `Access-Control-Allow-Origin` is not supported.
 ```
 
-Find the files to change. Modules generated from the `DefaultApi` or `DemoApi` template before 3.2 have one too:
-
-```bash
-grep -rl "Access-Control-" shared/config modules/*/config
-```
+The files to change are `shared/config/cors.php` and the `config/cors.php` of a module. Modules generated from the `DefaultApi` or `DemoApi` template before 3.2 have one too.
 
 **Delete a file that allowed every origin.** The `cors.php` of the starter project and of the API templates sent `*` for the origin, and the package default answers browsers the same way. A new project and the 3.2 API templates no longer create one.
 
@@ -470,13 +458,7 @@ $route->get('@lang?', 'PageController', 'home')->name('home');
 $route->get('@lang?/post/[uuid=:any]', 'PostController', 'post');
 ```
 
-Do this in the route file of every module, for example with `sed`:
-
-```bash
-sed -i 's/\[:alpha:2\]?/@lang?/g' modules/*/src/routes/routes.php
-```
-
-Check each changed line: a `[:alpha:2]?` that stands for something else than the language, such as a country code, must stay as it is. A named segment such as `[lang=:alpha:2]?` needs the same change by hand.
+Do this in the `src/routes/routes.php` of every module: replace each `[:alpha:2]?` with `@lang?`. Check each line: a `[:alpha:2]?` that stands for something else than the language, such as a country code, must stay as it is. A named segment such as `[lang=:alpha:2]?` needs the same change by hand.
 
 **Step 2: remove `$lang` from the actions of these routes.** The token is not passed to the action:
 
@@ -662,23 +644,10 @@ vendor/bin/phpunit
 composer phpstan
 ```
 
-Then look for the names this part replaced. Each hit is a section above:
+Each section above names what it replaces, so go through the ones that concern your application and look for those old names in your code. Two of them need a closer look:
 
-```bash
-grep -rnF -e 'Generator::scan(' -e '@dataProvider' -e 'verbose=' -e 'setHierarchy(' -e 'getHierarchy(' -e 'Config\Traits\ValueTrait' -e 'ConfigFileTrait' -e '->all()->' -e 'Environment\Traits\ValueTrait' -e 'EnvFileTrait' -e 'TableTrait' -e 'indexDrop' -e 'ADD_INDEX' -e 'DROP_INDEX' -e 'extends Table' -e 'csrfVerification' -e 'url_segment' -e ':alpha:2' -e 'translationsNotFound' shared modules helpers tests phpunit.xml
-grep -rnE "(dropIndex|modifyColumn|addIndex|dropColumn)\(" migrations
-grep -rnE "new Setup\([^,]+,[^,]+, *(true|false)" shared modules helpers tests
-grep -rnE -e "(AppFactory::(create|destroy)|PaginatorFactory::create)\('" -e "getType\(\) *[!=]==? *'" -e "=> *[A-Za-z]+Type::[A-Z_]+ *[,)]" -e "setExitCode\(ExitCode::[A-Z]+\)" shared modules helpers tests public
-grep -rnE -e "->(getBool|getInt)\('[^']+'\)" shared modules helpers tests
-grep -rnE "(getUri|setUri|route_uri)\(" tests
-grep -rnE "criterias\(|#=#|expression\(" shared modules
-grep -rnE 'string \$lang\b' modules/*/src/Controllers
-grep -rnE --exclude-dir=DemoPlatforms "Demo(Web|Api)([^SM]|$)|writeContents\(|addModuleConfig\(|DEFAULT_TEMPLATE" shared modules helpers tests
-ls modules/*/config/lang.php
-grep -nE '^[A-Z0-9_]+= *$' .env
-```
-
-A hit for `criterias(` matters when the query has a join or, on SleekDB, when an OR group stands next to other conditions, and one for `#=#` or `expression(` mostly on PostgreSQL. The `ls` command finds nothing to move when it reports that no such file exists. The last command lists the empty values in `.env`. A hit matters only when the key is read with `env_bool()` or `env_int()` and a default.
+- `criterias(` matters when the query has a join or, on SleekDB, when an OR group stands next to other conditions. `#=#` and `expression(` matter mostly on PostgreSQL.
+- An empty value in `.env`, a key with nothing after the `=`, matters only when the key is read with `env_bool()` or `env_int()` and a default.
 
 Finally, open a page with `app.debug` on to check the toolbar, sign in once if you use JWT, and run one `php qt` command.
 
@@ -1073,14 +1042,7 @@ vendor/bin/phpunit
 composer phpstan
 ```
 
-Then look for the names this guide replaced. Each hit is a section above:
-
-```bash
-grep -rnF -e 'hook(' -e 'Quantum\Loader' -e 'BootPipeline' -e 'BootStageInterface' \
-  -e 'InitDebuggerStage' -e 'createApplication' -e '@OA\' \
-  -e 'Table::CREATE' -e 'Table::ALTER' -e 'Table::DROP' -e 'Table::RENAME' \
-  -e 'setHierarchy(' -e 'cacheable(' shared modules helpers
-```
+Each section above names what it replaces, so go through the ones that concern your application and look for those old names in your code.
 
 Finally, smoke-test one web request and one `php qt` command, with `app.debug` on and off, and read your log for the deprecation warnings from [section 3](#3-deprecations-are-logged-not-thrown).
 
