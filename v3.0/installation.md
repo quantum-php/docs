@@ -36,8 +36,7 @@ Practical note: run `php -v` to check your PHP version before you start. Quantum
 
     * creates `.env` from `.env.example`
     * generates an application key
-    * installs the demo `Web` and `Api` modules
-    * installs OpenAPI assets/routes for the `Api` module
+    * installs the single-author Web demo, a small blog in the `Web` module (see [The demo project](getting-started/demo.md))
     * publishes DebugBar assets
     * prints the installed framework version
 
@@ -63,5 +62,5 @@ On a successful fresh install, you should also expect that:
 
 * `.env` already exists
 * `APP_KEY` has been generated
-* the starter demo modules are already installed
+* the demo `Web` module is already installed
 * the CLI can boot successfully with `php qt serve`

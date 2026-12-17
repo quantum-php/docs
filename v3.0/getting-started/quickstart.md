@@ -18,8 +18,7 @@ The current starter project also runs its post-create setup automatically. On a 
 
 - creates `.env`
 - generates `APP_KEY`
-- installs the demo `Web` and `Api` modules
-- installs OpenAPI assets/routes for the `Api` module
+- installs the single-author Web demo, a small blog in the `Web` module (see [The demo project](demo.md))
 - publishes DebugBar assets
 
 Then move into the project directory:

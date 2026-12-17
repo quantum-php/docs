@@ -12,6 +12,7 @@
 * [Introduction](v3.0/getting-started/introduction.md)
 * [Installation](v3.0/installation.md)
 * [Quickstart](v3.0/getting-started/quickstart.md)
+* [The Demo Project](v3.0/getting-started/demo.md)
 * [Project Structure](v3.0/getting-started/project-structure.md)
 * [First App](v3.0/getting-started/first-app.md)
 * [Upgrade Guide](v3.0/upgrade-guide.md)

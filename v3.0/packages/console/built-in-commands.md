@@ -140,7 +140,7 @@ Contract:
 
 Publishes Swagger UI assets if needed, injects an `openapi` route group into the module route file when missing, and writes `resources/openapi/spec.json` for the target module.
 
-Use it only after the module exists and has controllers with OpenAPI attributes in `Controllers/OpenApi`. See [OpenAPI resource generation](../../cli/code-generation.md#openapi-resource-generation) for what it produces and how the documentation is written.
+Use it only after the module exists and has controllers with OpenAPI attributes in `Controllers/OpenApi`. `php qt install:demo` runs it for the `Api` module when it installs the API demo. See [OpenAPI resource generation](../../cli/code-generation.md#openapi-resource-generation) for what it produces and how the documentation is written.
 
 ### `install:toolkit <username> <password>`
 
@@ -161,6 +161,7 @@ Contract:
 - `--template` defaults to `DefaultWeb`
 - `--yes` controls the generated module's enabled status
 - `--with-assets` installs template assets with the module
+- it never overwrites a module: a taken name or prefix, or a folder that is already there, stops it before it writes anything; see [`create()`](../module/contracts.md#create-void)
 
 ### `migration:generate <action> <table>`
 
@@ -175,12 +176,14 @@ Applies or rolls back migrations.
 ```bash
 php qt migration:migrate
 php qt migration:migrate down --step=1
+php qt migration:migrate down --yes
 ```
 
 Contract:
 
 - default direction is `up`
-- `down` asks for confirmation before rollback
+- `down` asks for confirmation before the rollback: "This operation will revert all the database changes, including the data. Continue?"
+- `--yes` (`-y`) answers that question in advance, so a script or another command, such as `php qt install:demo`, can roll back without a keyboard
 - `--step` limits how many migrations to apply or revert
 - "Nothing to migrate" exits with status `0`, so a deploy without new migrations goes through
 - a wrong direction, an unsupported database driver, or a migration class that does not extend `Migration` exits with status `1`

@@ -91,7 +91,9 @@ To downgrade migrations:
 php qt migration:migrate down --step=1
 ```
 
-You can increase `--step` to revert more migrations.
+You can increase `--step` to revert more migrations. Without `--step`, all applied migrations are reverted.
+
+The rollback asks for confirmation first. In a script, add `--yes` (`-y`) to answer it in advance; see [`migration:migrate`](../packages/console/built-in-commands.md#migrationmigrate-direction).
 
 These commands apply only when the active database driver is:
 

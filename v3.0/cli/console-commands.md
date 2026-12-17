@@ -158,7 +158,7 @@ This loads module routes, builds a route collection, and renders a console table
 
 - `module:generate`
 
-This creates a new module using a selected template such as `DefaultWeb`, `DefaultApi`, `DemoWeb`, or `DemoApi`.
+This creates a new module using a selected template such as `DefaultWeb`, `DefaultApi`, `DemoWebSingle`, or `DemoApiMulti`.
 
 It also updates module configuration after generating the files.
 
@@ -173,7 +173,7 @@ The migrate command also supports:
 
 - optional direction argument such as `down`
 - `--step` option
-- confirmation before destructive rollback behavior
+- a confirmation before a rollback, which `--yes` (`-y`) answers in advance
 
 ## Environment and keys
 
@@ -221,15 +221,16 @@ For example, `DemoCommand` in `shared/Commands/`:
 
 - extends `CliCommand`
 - uses `install:demo` as its command name
-- defines the `--yes` option
+- defines the `--yes`, `--platform`, and `--profile` options
 - uses confirmation prompts
 - runs multi-step project setup logic
 - coordinates other commands such as:
   - `module:generate`
+  - `install:openapi`
   - `migration:migrate`
   - user/post/comment commands
 
-This is important because it shows that Quantum commands are not limited to tiny one-step actions. They can orchestrate real project workflows.
+This is important because it shows that Quantum commands are not limited to tiny one-step actions. They can orchestrate real project workflows. What the command installs, and how to change it, is on [The demo project](../getting-started/demo.md).
 
 ## Arguments and options
 
