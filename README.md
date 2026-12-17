@@ -55,8 +55,7 @@ the starter project also runs its post-create setup commands to prepare a usable
 
 - creates `.env` from `.env.example`
 - generates an `APP_KEY`
-- installs the demo `Web` and `Api` modules
-- installs OpenAPI assets/routes for the `Api` module
+- installs the single-author Web demo, a small blog in the `Web` module (see [The demo project](v3.0/getting-started/demo.md))
 - publishes DebugBar assets
 
 After that, the normal next step is still:
