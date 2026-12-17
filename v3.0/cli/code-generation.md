@@ -59,9 +59,13 @@ From the current upstream core templates, the available module templates are:
 
 - `DefaultApi`
 - `DefaultWeb`
-- `DemoApi`
-- `DemoWeb`
+- `DemoApiSingle`
+- `DemoApiMulti`
+- `DemoWebSingle`
+- `DemoWebMulti`
 - `Toolkit`
+
+The `Single` demo templates are a blog with one author and no sign-up or comments; the `Multi` ones add sign-up, account activation, and comments. `php qt install:demo` uses them for its `Web` and `Api` modules; see [The demo project](../getting-started/demo.md).
 
 This matters because `module:generate` is not one fixed scaffold. The template changes what kind of module structure you start with.
 
@@ -150,7 +154,7 @@ This is another example where `qt` generates project state, not just source file
 
 ## OpenAPI resource generation
 
-Say you generated an API module from the `DefaultApi` or `DemoApi` template and want a page where you can read and try the API. Run:
+Say you generated an API module from the `DefaultApi`, `DemoApiSingle`, or `DemoApiMulti` template and want a page where you can read and try the API. Run:
 
 ```bash
 php qt install:openapi Api
