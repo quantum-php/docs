@@ -620,7 +620,39 @@ It used to return the music events of every country, because the last condition 
 
 The framework now requires `rakibtg/sleekdb` 2.14 or newer. This matters only when your own `composer.json` holds it at an older version.
 
-### 27. Check the upgrade
+### 27. The demo templates and `ModuleManager`
+
+This concerns scripts and code that generate modules from the demo templates or use `ModuleManager` directly, and the `install:demo` command of a project created before 3.2. Modules you already generated keep working.
+
+**The demo templates are renamed.** `DemoWeb` is now `DemoWebMulti` and `DemoApi` is now `DemoApiMulti`: the same blog, with several authors, sign-up and comments. The old names fail with "Template `DemoWeb` does not exist":
+
+```bash
+php qt module:generate Web --template=DemoWebMulti --with-assets --yes
+```
+
+New are `DemoWebSingle` and `DemoApiSingle`, the same blog with one author and without sign-up or comments; see [The demo project](getting-started/demo.md).
+
+**`ModuleManager::create()` replaces `writeContents()` and `addModuleConfig()`,** which are removed, as is the `ModuleManager::DEFAULT_TEMPLATE` constant:
+
+```php
+// 3.1
+$manager->writeContents();
+$manager->addModuleConfig();
+
+// 3.2
+$manager->create();
+```
+
+`create()` never overwrites a module. A script that generated a module over a folder that was already there now stops with "The directory `<path>` already exists": remove the folder first. See the [`create()` contract](packages/module/contracts.md#create-void) for every refusal.
+
+**`php qt install:demo` in a project created before 3.2** is the project's own command, in `shared/Commands/DemoCommand.php`, and still names the old templates. In that file:
+
+1. Replace `'DemoApi'` with `'DemoApiMulti'` and `'DemoWeb'` with `'DemoWebMulti'`.
+2. On MySQL, PostgreSQL or SQLite, add `'--yes' => true` to the `migration:migrate` call with `'direction' => 'down'`. Without it, the rollback waits for an answer to a question the demo's progress bar never shows.
+
+The command then installs the same demo as before. The `--platform` and `--profile` options, and the single-author demo as the default, come with the files of the 3.2 starter project.
+
+### 28. Check the upgrade
 
 Update the dependencies and run the checks you already use:
 
@@ -641,6 +673,7 @@ grep -rnE -e "->(getBool|getInt)\('[^']+'\)" shared modules helpers tests
 grep -rnE "(getUri|setUri|route_uri)\(" tests
 grep -rnE "criterias\(|#=#|expression\(" shared modules
 grep -rnE 'string \$lang\b' modules/*/src/Controllers
+grep -rnE --exclude-dir=DemoPlatforms "Demo(Web|Api)([^SM]|$)|writeContents\(|addModuleConfig\(|DEFAULT_TEMPLATE" shared modules helpers tests
 ls modules/*/config/lang.php
 grep -nE '^[A-Z0-9_]+= *$' .env
 ```
