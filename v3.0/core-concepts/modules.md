@@ -117,9 +117,11 @@ This command uses built-in templates such as:
 
 - `DefaultWeb`
 - `DefaultApi`
-- `DemoWeb`
-- `DemoApi`
+- `DemoWebSingle` and `DemoWebMulti`
+- `DemoApiSingle` and `DemoApiMulti`
 - `Toolkit`
+
+The four demo templates are the blog that `php qt install:demo` installs; see [The demo project](../getting-started/demo.md).
 
 ## Modules and route prefixes
 

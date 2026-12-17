@@ -161,6 +161,7 @@ Contract:
 - `--template` defaults to `DefaultWeb`
 - `--yes` controls the generated module's enabled status
 - `--with-assets` installs template assets with the module
+- it never overwrites a module: a taken name or prefix, or a folder that is already there, stops it before it writes anything; see [`create()`](../module/contracts.md#create-void)
 
 ### `migration:generate <action> <table>`
 
