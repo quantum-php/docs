@@ -62,8 +62,10 @@ Templates shipped in the package include:
 
 - `DefaultApi`
 - `DefaultWeb`
-- `DemoApi`
-- `DemoWeb`
+- `DemoApiSingle`
+- `DemoApiMulti`
+- `DemoWebSingle`
+- `DemoWebMulti`
 - `Toolkit`
 
 These templates vary in size. Some create controllers, config, and routes. Others also include models, services, views, translations, or static assets.
@@ -76,4 +78,3 @@ Most applications will interact with modules through Quantum bootstrapping or CL
 - writing installation flows
 - inspecting module route definitions programmatically
 - generating modules from your own automation
-

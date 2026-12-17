@@ -8,6 +8,10 @@ Router runs in three stages: build, match, dispatch.
 
 At this stage, module-level prefix configuration is applied to routes.
 
+The builder also receives the route tokens. The framework gives it one, `@lang`, with the languages of `lang.supported`, so the `lang` config is loaded before the routes are built. This happens in the same way for a web request, `php qt route:list` and `php qt install:openapi`.
+
+A segment such as `@lang` is compiled into an expression that matches only those values. Any other segment that starts with `@`, such as `@john`, is plain text.
+
 ## 2) Match
 
 `RouteFinder` scans routes in registration order.
@@ -17,6 +21,15 @@ Matching rules that affect usage:
 - first matching route wins
 - method and URI must both match
 - query string is ignored for route matching
+
+The matched route keeps the token values apart from the parameters. For the route `@lang?/post/[uuid=:any]` and the URL `/es/post/abc`:
+
+```php
+request()->getMatchedRoute()->getParams();   // ['uuid' => 'abc']
+request()->getMatchedRoute()->getTokens();   // ['lang' => 'es']
+```
+
+Only the parameters are used as action arguments. That is why adding a language to a route does not change the signature of its action.
 
 ## 3) Dispatch
 

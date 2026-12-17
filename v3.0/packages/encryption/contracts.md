@@ -45,9 +45,11 @@ Common cases:
 - missing app key in symmetric mode -> `AppException::missingAppKey()`
 - invalid symmetric cipher payload -> `CryptorException::invalidCipher()`
 - missing asymmetric key properties -> `CryptorException::publicKeyNotProvided()` or `privateKeyNotProvided()`
+- asymmetric plain text longer than the key allows (117 bytes; `crypto_encode()` counts the serialized value) -> `CryptorException::plainTextTooLong()`
+- asymmetric ciphertext that OpenSSL cannot decrypt -> `CryptorException::invalidCipher()`
 - OpenSSL key generation/config failure -> `CryptorException::missingConfig('openssl.cnf')`
 
-Asymmetric encrypt/decrypt calls have a looser failure contract after construction. The adapter does not wrap failed `openssl_public_encrypt(...)` or `openssl_private_decrypt(...)` calls, so oversized plaintext or invalid ciphertext can escape as native PHP/OpenSSL errors instead of `CryptorException`.
+Asymmetric decryption throws only when OpenSSL reports the failure. The adapter uses OpenSSL's default PKCS#1 v1.5 padding, and OpenSSL builds with implicit rejection for that padding do not report most invalid ciphertext that fits the key: `decrypt()` returns random bytes instead. So a value that decrypts without an exception is not proof that the app encrypted it.
 
 ## Serialization contract in helpers
 

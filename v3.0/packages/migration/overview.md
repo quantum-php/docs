@@ -42,7 +42,7 @@ The migration runner only accepts these drivers from the active database config:
 - `pgsql`
 - `sqlite`
 
-This package does not run against `sleekdb` or other non-relational adapters.
+This package does not run against `sleekdb` or other non-relational adapters. On each of the three, the schema builder writes that database's SQL; see [Databases](../database/schema-builder.md#databases).
 
 ## Important constraints
 
@@ -50,4 +50,4 @@ This package does not run against `sleekdb` or other non-relational adapters.
 - Upgrade mode creates the tracking table automatically if it is missing.
 - Downgrade mode does not create the tracking table; if it is missing, the call fails.
 - The package expects every migration file basename to match a loadable class that extends `Migration`.
-- Migration execution is not wrapped in a package-level transaction, so partial failures can leave schema changes applied before tracking rows are written or removed.
+- Migration execution is not wrapped in a package-level transaction, so partial failures can leave schema changes applied before tracking rows are written or removed. SQLite and PostgreSQL undo only the failed table: its statements run in one transaction.

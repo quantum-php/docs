@@ -87,6 +87,28 @@ These methods power `Database::execute()`, `Database::query()`, and the schema b
 - `leftJoin(string $table, array $constraint, ?string $tableAlias = null)`
 - `rightJoin(string $table, array $constraint, ?string $tableAlias = null)`
 
+## `SchemaDialectInterface`
+
+`Quantum\Database\Contracts\SchemaDialectInterface` writes the SQL of a `Table` for one database. The framework's dialects are `MysqlDialect`, `SqliteDialect` and `PgsqlDialect` in `Quantum\Database\Schemas\Dialects`; see [Databases](schema-builder.md#databases).
+
+- `createTable(Table $table): array`
+- `alterTable(Table $table): array`
+- `renameTable(Table $table): string`
+- `dropTable(Table $table): string`
+- `tableExistsSql(): string`
+- `indexExistsSql(): ?string`
+- `columnIndexesSql(): ?string`
+- `columnChecksSql(): ?string`
+- `supportsSchemaTransactions(): bool`
+
+`createTable()` and `alterTable()` return the statements in the order they run, an empty array when there is nothing to do. `Table::save()` runs each statement on its own, because a prepared query runs only the first of several statements.
+
+- `tableExistsSql()` is the query that finds a table, not a view, by its exact name, given as its only parameter.
+- `indexExistsSql()` is the query that finds an index of a table, given the table and the index name as parameters. It is `null` when the statement that drops an index names its table, as on MySQL, so the database checks that itself.
+- `columnIndexesSql()` is the query that finds the names (`name`) of the indexes that use a column, given the table and the column as parameters. `Table` drops them before the column. It is `null` when the database handles them itself, as PostgreSQL does. MySQL has a query too: it would keep an index over several columns on the remaining ones, so `Table` drops the whole index, as on SQLite. MySQL's query leaves out the primary key.
+- `columnChecksSql()` is the query that finds the names (`name`) of the `enum_` checks the schema builder wrote on a column, given the table and the column as parameters. `Table` drops them when the column is modified, and `Table::getDroppedChecks()` returns their names after saving. Checks written by hand are not found. It is `null` when no such check outlives a change of the column: on MySQL, which has an `ENUM` type, and on SQLite, which cannot modify a column.
+- `supportsSchemaTransactions()` tells whether schema changes can run in a transaction: `true` on SQLite and PostgreSQL, `false` on MySQL.
+
 ## Error surface
 
 The package mostly raises `DatabaseException` for adapter/config/operator failures:
@@ -97,6 +119,10 @@ The package mostly raises `DatabaseException` for adapter/config/operator failur
 - on the SQL adapter, an array value with an operator other than `IN` or `NOT IN`
 - an SQL expression as a criteria value on SleekDB
 - missing or incorrect database config
+- a `driver` without a schema dialect, when `TableFactory` builds a `Table`
+- a `FULLTEXT` or `SPATIAL` key on SQLite or PostgreSQL, which have no such keys
+- on SQLite, a primary key on an existing table, or a primary key over several columns with an `autoIncrement()` column
+- on SQLite and PostgreSQL, `dropIndex()` with a name that is not an index of the table
 - schema table existence failures
 - missing transactional method on the active adapter
 

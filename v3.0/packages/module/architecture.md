@@ -57,12 +57,14 @@ A loader instance also keeps its module config and dependency maps in memory. Af
 
 ## Scaffolding flow
 
-`ModuleManager` creates a module in two steps:
+`ModuleManager::create()` builds a module in one call, in this order:
 
-1. `writeContents()` copies template files into `modules/<ModuleName>` and optionally into `assets/<ModuleName>`.
-2. `addModuleConfig()` appends the module entry to `shared/config/modules.php`.
+1. It reads `shared/config/modules.php`.
+2. It checks that the module is new: no other module has its name or its prefix, and neither `modules/<ModuleName>` nor, with assets, `public/assets/<ModuleName>` exists.
+3. It copies the template into `modules/<ModuleName>` and, with assets, into `public/assets/<ModuleName>`, then checks that every copied file is there.
+4. It adds the module to the config and rewrites `shared/config/modules.php`.
 
-The package does not combine those steps automatically. If you use `ModuleManager` directly, you are responsible for calling both methods.
+When step 3 or 4 fails, `create()` deletes `modules/<ModuleName>` and `public/assets/<ModuleName>` again and rethrows the error, so a failed run leaves neither a half-copied module nor a config entry without its files. That cleanup deletes whole folders, which is why step 2 refuses folders that already exist: the cleanup may only ever delete folders that `create()` made itself.
 
 ## Template processing
 
@@ -79,7 +81,7 @@ Files under a template's `assets/` tree are copied as-is.
 
 `ModuleManager` generates module config like this:
 
-- `DemoWeb` template => empty `prefix`
+- `DemoWebSingle` and `DemoWebMulti` templates => empty `prefix`
 - every other template => lowercase module name as `prefix`
 
-That prefix is written into `shared/config/modules.php` and later consumed elsewhere in the framework.
+That prefix is written into `shared/config/modules.php` and later consumed elsewhere in the framework. Two modules cannot share a prefix, so a project holds at most one module from the two unprefixed templates.

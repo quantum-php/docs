@@ -55,7 +55,7 @@ The runner only accepts database configs whose `driver` is one of:
 - `pgsql`
 - `sqlite`
 
-Any other configured driver is rejected before migration work begins.
+Any other configured driver is rejected before migration work begins. What the schema builder writes on each driver is in [Databases](../database/schema-builder.md#databases).
 
 ## Template caveats
 

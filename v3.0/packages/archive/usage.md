@@ -9,11 +9,11 @@ use Quantum\Archive\Enums\ArchiveType;
 use Quantum\Archive\Factories\ArchiveFactory;
 
 $archive = ArchiveFactory::get(ArchiveType::ZIP);
-$archive->setName(storage_dir() . '/exports/reports.zip');
+$archive->setName(base_dir() . '/exports/reports.zip');
 
 $archive->addMultipleFiles([
-    'app.php' => base_dir() . '/shared/config/app.php',
-    'session.php' => base_dir() . '/shared/config/session.php',
+    'app.log' => logs_dir() . '/app.log',
+    'avatar.png' => uploads_dir() . '/avatar.png',
 ]);
 ```
 
@@ -23,7 +23,7 @@ $archive->addMultipleFiles([
 use Quantum\Archive\Factories\ArchiveFactory;
 
 $archive = ArchiveFactory::get();
-$archive->setName(storage_dir() . '/builds/app.phar');
+$archive->setName(base_dir() . '/builds/app.phar');
 $archive->addFromString('meta.txt', 'Build generated at deploy time');
 ```
 
@@ -37,7 +37,7 @@ $archive->addFromString('config/readme.txt', 'Package configuration files');
 ## Extract an archive
 
 ```php
-$archive->extractTo(storage_dir() . '/tmp/unpacked');
+$archive->extractTo(base_dir() . '/tmp/unpacked');
 ```
 
 For PHAR, you can also pass a selected file list or entry name as the second argument.
@@ -63,7 +63,7 @@ Use `getAdapter()` when you need a capability that is not part of the shared wra
 use Quantum\Archive\Adapters\PharAdapter;
 
 $archive = ArchiveFactory::get();
-$archive->setName(storage_dir() . '/builds/app.phar');
+$archive->setName(base_dir() . '/builds/app.phar');
 
 $adapter = $archive->getAdapter();
 

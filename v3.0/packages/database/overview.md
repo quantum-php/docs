@@ -53,8 +53,9 @@ These methods only work when the selected adapter implements the needed static A
 - `Database::commit()`
 - `Database::rollback()`
 - `Database::transaction(fn () => ...)`
+- `Database::inTransaction()`
 
-The closure-based wrapper begins a transaction, commits on success, and always rolls back before rethrowing any exception.
+The closure-based wrapper begins a transaction and commits on success. When an exception is thrown, it rolls back the transaction if it is still open, then rethrows the exception. `inTransaction()` tells whether a transaction is open.
 
 ## Configuration shape
 

@@ -50,7 +50,9 @@ Port handling is conservative:
 - port `443` is omitted for `https`
 - any other port is included
 
-`getCurrentUrl()` always uses the current protocol/host/port snapshot plus the current URI and raw query string.
+`getCurrentUrl()` returns the full address of the current request: protocol, host and port, followed by the URI. For a request to `/en/posts?q=php` it returns `https://example.com/en/posts?q=php`.
+
+The stored query string is added only when the URI has none of its own. After such a request, `setQuery()` and `setQueryParam()` do not change the current URL.
 
 ## Body parameter access
 
@@ -216,7 +218,9 @@ It does not replace existing keys and does not encode the value.
 
 ## URI segments
 
-`getUri()` stores the request URI without a leading slash.
+`getUri()` returns the request URI as the web server gives it, with the leading slash and the query string: `/en/posts?q=php`.
+
+`setUri()` adds the leading slash when it is missing, so `setUri('en/posts')` stores `/en/posts`. It does not change the stored query string.
 
 `getAllSegments()` parses the URI path, trims outer slashes, and prepends a sentinel element:
 
@@ -287,6 +291,8 @@ The method performs these steps:
 6. flushes the request object's stored headers/body/files/URL pieces
 7. repopulates the request from the rewritten server state
 8. optionally overwrites params and files with the explicit arrays passed in
+
+The URI has the same form as in a real request. After `create('GET', 'https://example.com/en/posts?q=php')`, `getUri()` returns `/en/posts?q=php`.
 
 Content-type inference is simple:
 

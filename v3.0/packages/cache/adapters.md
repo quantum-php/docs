@@ -9,6 +9,10 @@ Quantum's cache package exposes one API across four backends. Pick the adapter b
 - Use `memcached` for an external shared cache server.
 - Use `redis` for an external shared cache database.
 
+## Config values
+
+Each adapter receives its own part of the config, such as `cache.redis`, as a read-only `ConfigSection` (see [Read one part of the config](../config/usage.md#read-one-part-of-the-config)). `ttl`, and `port` for Memcached and Redis, are required: the adapter reads them as [whole numbers](../config/contracts.md#typed-reader-contract) when it is built.
+
 ## File adapter
 
 Use the file adapter when local disk storage is enough.
@@ -111,6 +115,8 @@ $cache->set('feed.home', $html, 120);
 - the adapter opens one Memcached client and adds the configured server
 - if `getStats()` fails, adapter construction throws a cache exception
 - values are stored as serialized strings with the normalized TTL
+- a TTL of more than 30 days is sent to Memcached as an absolute time, because Memcached reads a larger number of seconds as a Unix timestamp, so long TTLs work like short ones
+- a TTL of `0` or less deletes the item; `set()` returns `false` only when the delete fails for another reason than a missing item
 
 ### Caveats
 
@@ -154,5 +160,5 @@ All built-in adapters share these contracts:
 
 - stored keys are namespaced through `sha1($prefix . $key)`
 - `get()` returns the provided default when the key is missing, expired, or contains invalid serialized data
-- `getMultiple()`, `setMultiple()`, and `deleteMultiple()` require arrays and throw `InvalidArgumentException` for other iterables
+- `getMultiple()`, `setMultiple()`, and `deleteMultiple()` accept any iterable and reject keys that are not strings or integers (see the [batch contract](contracts.md#batch-contract))
 - `DateInterval` TTL values are converted to seconds at call time

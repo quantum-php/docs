@@ -26,13 +26,19 @@ Each setter that affects status, headers, or body content returns `$this`, so re
 
 ## Status handling
 
-Status codes are validated against the package's internal status-text map.
+Every method that takes a status, `setStatusCode()`, `getText()`, `html()`, `json()`, `jsonp()`, `xml()`, `redirect()` and `back()`, accepts a `Quantum\Http\Enums\StatusCode` case or the number:
 
-`setStatusCode()` throws `InvalidArgumentException` for unknown codes.
+```php
+use Quantum\Http\Enums\StatusCode;
 
-`getText($code)` uses the same map and throws for unknown values too.
+return response()->json(['status' => 'error'], StatusCode::NOT_FOUND);
 
-The package ships a broad `Quantum\Http\Enums\StatusCode` constant set covering 1xx through 5xx values, but only values present in the internal map are accepted at runtime.
+return response()->json(['status' => 'error'], 404);
+```
+
+`StatusCode` is an int-backed enum with the codes from 1xx through 5xx. `getStatusCode()` returns the number, not a case, so compare it with the case's value: `getStatusCode() === StatusCode::NOT_FOUND->value`.
+
+Status codes are validated against the package's internal status-text map. `setStatusCode()` throws `InvalidArgumentException` for an unknown number, and `getText($code)` uses the same map and throws for unknown values too.
 
 Default status is `200 OK`.
 
@@ -46,9 +52,9 @@ That means `hasHeader('Content-Type')` and `hasHeader('content-type')` are diffe
 
 ### Content type helpers
 
-`setContentType($contentType)` is a convenience wrapper around `setHeader('Content-Type', ...)`.
+`setContentType($contentType)` is a convenience wrapper around `setHeader('Content-Type', ...)`. It takes a `Quantum\Http\Enums\ContentType` case, such as `ContentType::JSON`, or any content type as text, such as `'text/csv'`.
 
-`getContentType()` falls back to `text/html` when no `Content-Type` header has been set.
+`getContentType()` returns the header as text, and falls back to `text/html` when no `Content-Type` header has been set. Compare it with the case's value: `getContentType() === ContentType::JSON->value`.
 
 ### Redirects
 

@@ -5,7 +5,7 @@ Use `fs()` for filesystem operations and `UploadedFile` for request uploads.
 ## Work with local files
 
 ```php
-$path = storage_dir() . '/exports/users.json';
+$path = base_dir() . '/exports/users.json';
 
 fs('local')->put($path, json_encode($users));
 

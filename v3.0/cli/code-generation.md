@@ -59,9 +59,13 @@ From the current upstream core templates, the available module templates are:
 
 - `DefaultApi`
 - `DefaultWeb`
-- `DemoApi`
-- `DemoWeb`
+- `DemoApiSingle`
+- `DemoApiMulti`
+- `DemoWebSingle`
+- `DemoWebMulti`
 - `Toolkit`
+
+The `Single` demo templates are a blog with one author and no sign-up or comments; the `Multi` ones add sign-up, account activation, and comments. `php qt install:demo` uses them for its `Web` and `Api` modules; see [The demo project](../getting-started/demo.md).
 
 This matters because `module:generate` is not one fixed scaffold. The template changes what kind of module structure you start with.
 
@@ -127,8 +131,8 @@ php qt core:env
 From the upstream `EnvCommand`, this command:
 
 - checks for `.env.example`
-- copies `.env.example` to `.env`
-- can ask for confirmation before overwriting an existing `.env`
+- copies `.env.example` to the file of the chosen environment: `.env`, or `.env.<name>` with `--env` or `APP_ENV` (see [`core:env`](../packages/console/built-in-commands.md#coreenv))
+- can ask for confirmation before overwriting that file
 
 So this is also part of the generation story, because it creates a real project file needed for local setup.
 
@@ -150,7 +154,7 @@ This is another example where `qt` generates project state, not just source file
 
 ## OpenAPI resource generation
 
-Say you generated an API module from the `DefaultApi` or `DemoApi` template and want a page where you can read and try the API. Run:
+Say you generated an API module from the `DefaultApi`, `DemoApiSingle`, or `DemoApiMulti` template and want a page where you can read and try the API. Run:
 
 ```bash
 php qt install:openapi Api
@@ -205,7 +209,7 @@ Quantum also includes:
 php qt install:debugbar
 ```
 
-This publishes the DebugBar resource files into the public assets directory so the toolbar can render correctly in a project that uses it.
+This publishes the DebugBar resource files into the public assets directory so the toolbar can render correctly in a project that uses it. See [`install:debugbar`](../packages/console/built-in-commands.md#installdebugbar) for what it copies and when to run it again.
 
 ## What generation usually does not mean here
 

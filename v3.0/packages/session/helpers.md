@@ -3,7 +3,7 @@
 ## `session()`
 
 ```php
-function session(?string $adapter = null): Session
+function session(SessionType|string|null $adapter = null): Session
 ```
 
 Use this as the standard entry point for session operations.

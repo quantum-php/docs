@@ -76,12 +76,14 @@ The full list of events and the order they fire in is in [Contracts](contracts.m
 
 `boot()` runs these stages:
 
-1. `LoadHelpersStage`
+1. `LoadHelpersStage`: loads the files in your project's `helpers` folder and in each module's `helpers` folder
 2. `LoadEnvironmentStage`
 3. `LoadAppConfigStage`
 4. `SetupErrorHandlerStage`
 5. `InitHttpStage`
 6. `LoadModulesStage`
+
+The framework's own helpers, such as `config()`, `env()` and `event()`, are not loaded by a stage: Composer loads them with `vendor/autoload.php`, before the boot starts. That is why your helper files can call them as soon as they load.
 
 ## Web runtime order
 
@@ -93,14 +95,14 @@ The full list of events and the order they fire in is in [Contracts](contracts.m
 4. `PrepareRequestStage`: resolves the Lang package (translations load on first use) and sets up the view cache when it is enabled
 5. `DispatchRequestStage`: middleware wraps the route dispatch or the cached response lookup
 
-`SendResponseStage` is the closing stage: it appends the CORS headers, sends the response, and clears the request's route and input state, also when sending fails. It runs after a stop too, so the `204` and the not-found response are sent the same way.
+`SendResponseStage` is the closing stage: it adds the CORS headers through the [Cors package](../cors/overview.md), sends the response, and clears the request's route and input state, also when sending fails. It runs after a stop too, so the `204` and the not-found response are sent the same way.
 
 ## Console boot order
 
 `boot()` runs these stages:
 
 1. `InitConsoleStage`: registers the Symfony application, the input and the output
-2. `LoadHelpersStage`
+2. `LoadHelpersStage`: loads your project's and the modules' helper files, as in the web boot
 3. `RegisterCoreCommandsStage`: registers the framework's commands
 4. `ResolveEnvironmentStage`: decides what happens when `.env` cannot be loaded
 5. `LoadEnvironmentStage`

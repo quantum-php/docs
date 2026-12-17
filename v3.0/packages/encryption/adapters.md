@@ -43,6 +43,7 @@ Failure cases that throw `CryptorException::invalidCipher()` include:
 - IV generation failure
 - `openssl_encrypt(...)` returning `false`
 - missing `::` separator after outer decode
+- an IV whose length is not the one the cipher expects (16 bytes for `aes-256-cbc`), checked before `openssl_decrypt(...)` runs
 - `openssl_decrypt(...)` returning `false`
 
 ### Practical consequences
@@ -72,7 +73,9 @@ If `openssl_pkey_new(...)` fails, or if `openssl_pkey_get_details(...)` returns 
 - `encrypt()` requires the generated public key and returns `base64_encode($encrypted)`
 - `decrypt()` requires the generated private key and runs `openssl_private_decrypt(...)` on the base64-decoded input
 
-Because the adapter uses `openssl_public_encrypt(...)` with the default RSA padding and a 1024-bit key, it is only practical for small plaintext values. Large payloads are not chunked or streamed by the package.
+Because the adapter uses `openssl_public_encrypt(...)` with the default RSA padding (PKCS#1 v1.5) and a 1024-bit key, `encrypt()` takes at most 117 bytes. Longer plain text throws `CryptorException::plainTextTooLong()`. `crypto_encode()` serializes the value first, so the limit counts the serialized value: an ASCII string of 108 characters fits, one of 109 does not. Large payloads are not chunked or streamed by the package.
+
+When OpenSSL cannot decrypt the input, `decrypt()` throws `CryptorException::invalidCipher()`. Not every invalid input is reported by OpenSSL: see the [error contract](contracts.md#error-contract).
 
 If either key property is missing, the adapter throws:
 
@@ -88,12 +91,5 @@ That means:
 - a new adapter instance generates a new unrelated key pair
 - ciphertext is only useful while the same adapter instance stays alive
 - this adapter is not suitable for durable encrypted storage with the current package API
-
-The methods also do not check the boolean return value of `openssl_public_encrypt(...)` or `openssl_private_decrypt(...)`.
-
-Practical effect:
-
-- oversized plaintext for `encrypt()` can surface as a native PHP/OpenSSL failure instead of a package exception
-- invalid, foreign, or mismatched ciphertext for `decrypt()` can do the same
 
 So asymmetric mode is best treated as a narrow same-runtime helper for short secrets, not as a general-purpose encrypted transport layer.

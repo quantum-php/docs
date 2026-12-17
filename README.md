@@ -6,7 +6,7 @@
 
 Quantum is a lightweight, high-performance PHP framework built with simplicity, modularity, and developer experience in mind. Designed for both beginners and professionals, it allows rapid development of web applications using a clean and expressive syntax.
 
-[![](https://github.com/quantum-php/framework/actions/workflows/php.yml/badge.svg)](https://github.com/quantum-php/framework/actions/workflows/php.yml)[![](https://codecov.io/gh/quantum-php/framework/branch/master/graph/badge.svg)](https://codecov.io/gh/quantum-php/framework)[![](https://scrutinizer-ci.com/g/quantum-php/framework/badges/quality-score.png?b=master)](https://scrutinizer-ci.com/g/quantum-php/framework)[![](https://img.shields.io/github/license/quantum-php/framework)](https://github.com/quantum-php/framework/blob/master/LICENSE)[![](https://img.shields.io/packagist/v/quantum/framework)](https://packagist.org/packages/quantum/framework)
+[![Build](https://github.com/quantum-php/framework/actions/workflows/php.yml/badge.svg)](https://github.com/quantum-php/framework/actions/workflows/php.yml)[![Coverage](https://codecov.io/gh/quantum-php/framework/branch/master/graph/badge.svg)](https://codecov.io/gh/quantum-php/framework)[![Code quality](https://scrutinizer-ci.com/g/quantum-php/framework/badges/quality-score.png?b=master)](https://scrutinizer-ci.com/g/quantum-php/framework)[![License](https://img.shields.io/github/license/quantum-php/framework)](https://github.com/quantum-php/framework/blob/master/LICENSE)[![Latest version](https://img.shields.io/packagist/v/quantum/framework)](https://packagist.org/packages/quantum/framework)
 [![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2Fquantum-php%2Fdocs.svg?type=shield)](https://app.fossa.com/projects/git%2Bgithub.com%2Fquantum-php%2Fdocs?ref=badge_shield)
 ***
 
@@ -31,7 +31,7 @@ This path is designed for developers who want both a fast start and a clearer un
 
 The current Quantum 3.x baseline requires:
 
-- PHP 8.1 or newer
+- PHP 8.2 or newer
 - Composer
 - PHP extensions: `pdo`, `curl`, `json`, `simplexml`, `fileinfo`, `openssl`, `bcmath`
 
@@ -55,8 +55,7 @@ the starter project also runs its post-create setup commands to prepare a usable
 
 - creates `.env` from `.env.example`
 - generates an `APP_KEY`
-- installs the demo `Web` and `Api` modules
-- installs OpenAPI assets/routes for the `Api` module
+- installs the single-author Web demo, a small blog in the `Web` module (see [The demo project](v3.0/getting-started/demo.md))
 - publishes DebugBar assets
 
 After that, the normal next step is still:
@@ -76,20 +75,20 @@ Quantum is a modern MVC/HMVC framework that provides the core tools needed to bu
 
 ### Features
 
-* MVC & HMVC architecture
-* Powerful routing with support for RESTful routes
-* Built-in authentication & CSRF protection
-* Modular structure with organized services and modules
-* Environment-based configuration system
-* Templating system with escaping and layout support
-* File uploads, storage and file system abstraction
-* Mailer integration
-* Multiple database adapter support (Idiorm, SleekDB)
-* Flexible caching system with multiple drivers (File, Database, Redis, Memcache)
-* Simple and extendable testing setup
-* Localization and translation support
-* CLI tools for rapid scaffolding and dev tasks
-* JWT support for APIs
+- MVC & HMVC architecture
+- Powerful routing with support for RESTful routes
+- Built-in authentication & CSRF protection
+- Modular structure with organized services and modules
+- Environment-based configuration system
+- Templating system with escaping and layout support
+- File uploads, storage and file system abstraction
+- Mailer integration
+- Multiple database adapter support (Idiorm, SleekDB)
+- Flexible caching system with multiple drivers (File, Database, Redis, Memcache)
+- Simple and extendable testing setup
+- Localization and translation support
+- CLI tools for rapid scaffolding and dev tasks
+- JWT support for APIs
 
 ***
 

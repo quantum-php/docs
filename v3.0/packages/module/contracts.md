@@ -54,31 +54,31 @@ Inputs:
 - `enabled` — stored into generated module config
 - `withAssets` — whether to also copy the template's `assets/` tree
 
-### `writeContents(): void`
+### `create(): void`
 
-Creates the module directory when needed, copies the template, optionally copies assets, and verifies that copied files now exist.
+Creates the module in one call: it checks that the module is new, copies the template, and adds the module to `shared/config/modules.php`.
 
-Failure cases:
+It writes nothing and throws `ModuleException` when:
 
-- template directory is missing
-- assets were requested but the template has no assets directory
-- template directory listing does not complete successfully
-- any copied file is still missing after the copy step
+- `shared/config/modules.php` is missing: "Config not found for a module"
+- another module in `shared/config/modules.php` has the same name, or uses the new module's lowercase name as its prefix: "A module or prefix named `<ModuleName>` already exists"
+- another module already has the prefix the new module would get: the message names that module, "A module or prefix named `<OtherModule>` already exists". Two modules from the `DemoWebSingle` or `DemoWebMulti` templates both get an empty prefix, so a project can have only one of them.
+- the folder `modules/<ModuleName>`, or with `withAssets` the folder `public/assets/<ModuleName>`, already exists: "The directory `<path>` already exists"
 
-### `addModuleConfig(): void`
+When the copy or the registration fails, it removes `modules/<ModuleName>` and, with `withAssets`, `public/assets/<ModuleName>` again, whatever the error, and rethrows it. It fails when:
 
-Loads the current shared module config, checks for duplicate module names or prefixes, then rewrites `shared/config/modules.php` with the new entry added.
-
-When `ModuleLoader` is not registered in the DI container yet, this method registers it before reading the current config.
+- the template directory is missing, or `withAssets` is set and the template has no `assets` directory: "Template `<Template>` does not exist"
+- a directory cannot be listed, or a copied file is missing afterwards: "Module creation incomplete: missing files."
+- `shared/config/modules.php` cannot be written: "Failed to update the module config file"
 
 The new module options are:
 
 - `enabled` => constructor value
-- `prefix` => `''` for `DemoWeb`, otherwise `strtolower($moduleName)`
+- `prefix` => `''` for `DemoWebSingle` and `DemoWebMulti`, otherwise `strtolower($moduleName)`
 
 ### File rewrite behavior
 
-`addModuleConfig()` rewrites the whole `shared/config/modules.php` file using exported PHP.
+`create()` rewrites the whole `shared/config/modules.php` file using exported PHP.
 
 That means:
 
@@ -92,8 +92,10 @@ That means:
 - module config file missing
 - module route file missing
 - template missing
-- destination module directory missing during config registration
 - duplicate module name or prefix
+- module or assets directory already there
+- module directory missing after the copy
+- module config file not written
 - directory listing failure
 - incomplete file creation
 

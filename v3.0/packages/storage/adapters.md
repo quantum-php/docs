@@ -8,7 +8,7 @@ Use `local` when files live on the same server as your app.
 
 ```php
 $fs = fs('local');
-$fs->put(storage_dir() . '/notes.txt', 'Hello');
+$fs->put(base_dir() . '/notes.txt', 'Hello');
 ```
 
 ### What it supports well

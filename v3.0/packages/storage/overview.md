@@ -14,10 +14,10 @@ Use it when you want one app-level interface for file operations across `local`,
 ## Quick example
 
 ```php
-fs()->put(storage_dir() . '/exports/users.json', json_encode($users));
+fs()->put(base_dir() . '/exports/users.json', json_encode($users));
 
-if (fs()->exists(storage_dir() . '/exports/users.json')) {
-    $json = fs()->get(storage_dir() . '/exports/users.json');
+if (fs()->exists(base_dir() . '/exports/users.json')) {
+    $json = fs()->get(base_dir() . '/exports/users.json');
 }
 ```
 
@@ -35,4 +35,3 @@ $uploadedFile->save(uploads_dir() . '/users');
 - Cloud adapters keep the same wrapper API, but backend semantics differ (especially naming vs ID-based access).
 - `UploadedFile` validation depends on local temporary upload files.
 - Image modifications are best for local saves.
-

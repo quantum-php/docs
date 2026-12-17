@@ -68,6 +68,22 @@ Rules:
 - duplicate parameter names in one route are rejected
 - optional segments resolve to `null` when absent
 
+## Route token contracts
+
+```php
+$route->get('@lang/posts', 'PostController', 'posts');
+$route->get('@lang?/post/[uuid=:any]', 'PostController', 'post');
+```
+
+Contract:
+
+- `@lang` matches only the values of `lang.supported`, written exactly as in the config: with `es` supported, `/ES/posts` does not match
+- `@lang?` also matches a URL without the segment, and its value is then `null`
+- the value is in `getRouteTokens()`, never in `getRouteParams()` or the action arguments
+- an empty `lang.supported` matches no language, so `@lang?/posts` matches only `/posts`
+- `@lang` twice in one route throws a `RouteException`: ``Route param name `@lang` already in use``
+- a supported value that is empty, is not a string or contains `/` throws a `RouteException` when the routes are built
+
 ## Dispatch contracts
 
 For controller routes:
@@ -93,4 +109,5 @@ Keep these contracts in mind when wiring routes:
 - duplicate route names in one module
 - nested groups
 - invalid route parameter names
+- the `@lang` token used twice in one route
 - non-`Response` handler return values

@@ -12,7 +12,7 @@ Use `phar` when you want a PHAR archive.
 use Quantum\Archive\Factories\ArchiveFactory;
 
 $archive = ArchiveFactory::get(); // phar by default
-$archive->setName(storage_dir() . '/builds/app.phar');
+$archive->setName(base_dir() . '/builds/app.phar');
 ```
 
 ### What it does well
@@ -37,7 +37,7 @@ use Quantum\Archive\Enums\ArchiveType;
 use Quantum\Archive\Factories\ArchiveFactory;
 
 $archive = ArchiveFactory::get(ArchiveType::ZIP);
-$archive->setName(storage_dir() . '/exports/reports.zip');
+$archive->setName(base_dir() . '/exports/reports.zip');
 ```
 
 ### What it does well

@@ -26,7 +26,7 @@ This copies the same `limit` and `interval` settings to each route created by th
 
 ## Choose a backend
 
-Set the default adapter in `config/rate_limit.php`.
+The default adapter comes from the `rate_limit` config. The package's own default reads `RATE_LIMIT_ADAPTER` from `.env` and falls back to `file`:
 
 ```php
 return [
@@ -38,6 +38,8 @@ return [
 Use `file` for a simple local setup.
 
 Use `redis` when requests from different workers or servers should share the same counter.
+
+To change other settings of the backends, publish the config with `php qt config:publish RateLimit` and edit the copy in `shared/config/rate_limit.php`.
 
 ## Resolve the limiter manually
 

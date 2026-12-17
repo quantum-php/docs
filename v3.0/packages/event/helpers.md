@@ -15,4 +15,4 @@ Returns the shared `EventManager`:
 
 Every `event()` call in the same app container returns the same manager, so a listener registered in one file is seen by a `dispatch()` anywhere else.
 
-The helper loads together with the other framework helpers, at the start of the boot, which is why app and module helper files can already call it.
+Composer loads the helper with the other framework helpers when `vendor/autoload.php` is included, before the boot starts, which is why app and module helper files can already call it.

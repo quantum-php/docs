@@ -13,7 +13,7 @@ The package is built from these parts:
 
 - `Quantum\Environment\Environment` selects and loads one `.env` file
 - `Quantum\Environment\Contracts\EnvironmentInterface` declares the public methods of `Environment`
-- `Quantum\Environment\Traits` holds the code `Environment` is built from: `AppEnvTrait`, `ValueTrait` and `EnvFileTrait`
+- `Quantum\Environment\Traits` holds the code `Environment` is built from: `AppEnvTrait`, `ReadTrait` and `WriteTrait`
 - `Quantum\Environment\Server` wraps a snapshot of `$_SERVER`
 - `Quantum\Environment\Helpers\env.php` exposes `environment()`, `env()`, `env_bool()` and `env_int()`
 - `Quantum\Environment\Helpers\server.php` exposes `server()`, `get_user_ip()`, and a `getallheaders()` fallback
@@ -22,7 +22,7 @@ The package is built from these parts:
 
 ## Supported environment names
 
-`Quantum\Environment\Enums\Env` ships five string constants:
+`Quantum\Environment\Enums\Env` is a string-backed enum with five cases:
 
 - `Env::PRODUCTION`
 - `Env::STAGING`
@@ -30,7 +30,7 @@ The package is built from these parts:
 - `Env::TESTING`
 - `Env::LOCAL`
 
-These constants are convenience values. `Environment::load()` still accepts any `app_env` string and uses it directly when building the file name.
+These cases are convenience values. `Environment::load()` accepts any environment name that is safe as part of a file name and uses it directly when building the file name, so `getAppEnv()` returns the name as text, not as a case. Compare it with the case's value, `Env::STAGING->value`, or use `isStaging()` and the other `is...()` checks.
 
 ## What the package is good for
 
@@ -39,7 +39,9 @@ These constants are convenience values. `Environment::load()` still accepts any 
 `Environment` reads one file from `App::getBaseDir()`:
 
 - production -> `.env`
-- any other `app_env` value -> `.env.<app_env>`
+- any other environment name -> `.env.<name>`
+
+The name comes from `--env` on a `php qt` command, `APP_ENV`, the deprecated `shared/config/env.php`, or `production`, in that order; see [Choosing the environment](../../advanced-features/environment.md#choosing-the-environment).
 
 Loaded values are stored on the `Environment` instance in `$envContent`. Reads after that come from memory, not by re-reading the file.
 

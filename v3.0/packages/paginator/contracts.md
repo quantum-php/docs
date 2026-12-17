@@ -2,11 +2,11 @@
 
 ## Factory contract
 
-Create paginators through `Quantum\Paginator\Factories\PaginatorFactory::create(string $type, array $params)`.
+Create paginators through `Quantum\Paginator\Factories\PaginatorFactory::create(PaginatorType $type, array $params)`.
 
 The factory contract is strict:
 
-- `$type` must be one of the built-in paginator types
+- `$type` is a `PaginatorType` case, `PaginatorType::ARRAY` or `PaginatorType::MODEL`; the type as text, such as `'array'`, throws a `TypeError`
 - adapter-specific required parameters must be present
 - `perPage` and `page` are optional because the factory injects defaults
 

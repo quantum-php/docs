@@ -48,16 +48,10 @@ $manager = new ModuleManager(
     withAssets: true,
 );
 
-$manager->writeContents();
-$manager->addModuleConfig();
+$manager->create();
 ```
 
-Recommended order:
-
-1. call `writeContents()` first so the module directory exists
-2. call `addModuleConfig()` after files are created
-
-If you call `addModuleConfig()` before the module directory exists, the package raises `missingModuleDirectory()` and leaves `shared/config/modules.php` unchanged.
+`create()` checks that the module is new, copies the template into `modules/Blog`, and adds `Blog` to `shared/config/modules.php`. If any of that fails, it removes what it copied, so a failed run leaves no half-made module behind.
 
 ## Choose templates carefully
 
@@ -67,32 +61,43 @@ Examples available in the package:
 
 - `DefaultApi`
 - `DefaultWeb`
-- `DemoApi`
-- `DemoWeb`
+- `DemoApiSingle`
+- `DemoApiMulti`
+- `DemoWebSingle`
+- `DemoWebMulti`
 - `Toolkit`
 
 If the template directory is missing, module generation stops before any files are copied.
 
 ## Copy assets when the template ships an assets directory
 
-`withAssets` makes the manager copy `Templates/<Template>/assets` into `assets/<ModuleName>`.
+`withAssets` makes the manager copy `Templates/<Template>/assets` into `public/assets/<ModuleName>`.
 
-That is useful for web-facing templates such as `DefaultWeb`, `DemoWeb`, or `Toolkit`.
+That is useful for web-facing templates such as `DefaultWeb`, `DemoWebSingle`, or `Toolkit`.
 
 When a template has no `assets` directory, leave `withAssets` set to `false`.
 
-## Handle duplicate names and prefixes
+## Handle a module that already exists
 
-`addModuleConfig()` rejects a new module when either of these already exists in `shared/config/modules.php`:
+`create()` never overwrites a module. When the name or the prefix is taken, or the module's folder is already there, it stops before it writes anything and throws `ModuleException`:
 
-- the same module name
-- an existing `prefix` that matches the new module's lowercase name
+```php
+use Quantum\Module\Exceptions\ModuleException;
 
-This prevents two modules from registering the same config key or default prefix.
+try {
+    $manager->create();
+} catch (ModuleException $e) {
+    // A module or prefix named `Blog` already exists
+    // The directory `.../modules/Blog` already exists
+    echo $e->getMessage();
+}
+```
+
+A folder left over from a module you removed counts too: delete or rename it, then create the module again. The full list of refusals is in the [`create()` contract](contracts.md#create-void).
 
 ## Common reminders
 
 - `ModuleLoader` registers dependencies in its constructor, so instantiating it also updates the DI container.
 - Disabled modules are skipped for dependency registration.
-- `writeContents()` covers filesystem scaffolding, while `addModuleConfig()` updates `shared/config/modules.php`.
+- `create()` writes the files and updates `shared/config/modules.php` in one call.
 - Generated files in a template's `src/` tree receive placeholder replacement, and generated PHP files use the current module base namespace from `request()`.

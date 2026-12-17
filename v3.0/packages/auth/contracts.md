@@ -9,7 +9,7 @@ $auth = auth();
 $jwtAuth = auth('jwt');
 ```
 
-- `auth(?string $adapter = null): Quantum\Auth\Auth`
+- `auth(AuthType|string|null $adapter = null): Quantum\Auth\Auth`
 - no adapter argument means `auth.default` is used
 - supported adapter names are `session` and `jwt`
 - unknown adapter names fail during resolution

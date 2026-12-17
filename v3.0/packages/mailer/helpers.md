@@ -5,7 +5,7 @@ The package exposes one global resolver helper.
 ## `mailer()`
 
 ```php
-function mailer(?string $adapter = null): Mailer
+function mailer(MailerType|string|null $adapter = null): Mailer
 ```
 
 Use this when you want the shared `Quantum\Mailer\Mailer` wrapper.

@@ -4,8 +4,9 @@ This page summarizes the behavior you can rely on when integrating Archive.
 
 ## Factory contract
 
-`ArchiveFactory::get(string $type = ArchiveType::PHAR): Archive`
+`ArchiveFactory::get(ArchiveType|string $type = ArchiveType::PHAR): Archive`
 
+- takes an `ArchiveType` case or the name as text: `ArchiveType::ZIP` and `'zip'` give the same archive
 - defaults to `phar`
 - supports `phar` and `zip`
 - throws when the adapter name is unknown

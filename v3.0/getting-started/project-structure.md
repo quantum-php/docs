@@ -103,13 +103,14 @@ This is one of the most important directories in the project. It contains shared
 
 In the current project skeleton, it includes areas such as:
 
-- `shared/config/` for application configuration
+- `shared/config/` for application configuration: only the files the application provides or changes, since several framework packages bring a default of their own (see [Package Defaults](../advanced-features/configuration.md#package-defaults))
 - `shared/Commands/` for CLI command classes
 - `shared/Models/` for application models
 - `shared/Services/` for service-layer logic
 - `shared/DTOs/` for data transfer objects
 - `shared/Enums/` for enum definitions
 - `shared/Transformers/` for transformation logic
+- `shared/DemoPlatforms/`, `shared/DemoProfiles/`, `shared/DemoSteps/` and `shared/Seeders/` for the demo that `php qt install:demo` installs (see [The demo project](demo.md))
 - `shared/views/` for shared views
 - `shared/resources/` for shared resources such as language files
 - `shared/emails/` for email-related assets
@@ -133,14 +134,9 @@ Modules are feature-oriented application units. In practice, that means a module
 - resources
 - API or web surface for a bounded application area
 
-In the current starter project, this includes modules such as:
+A fresh starter project has one module, `Web`: the single-author demo blog. `php qt install:demo --platform=web,api` also adds an `Api` module; see [The demo project](demo.md).
 
-- `Web`
-- `Api`
-
-Those names matter because they represent the modules that are actually installed in a fresh starter project today.
-
-That is different from the module generator templates documented elsewhere. Templates such as `DemoWeb`, `DemoApi`, or `Toolkit` are available for scaffolding, but they are not the default root module names in the current starter skeleton.
+Those module names are different from the names of the module generator's templates: `Web` is generated from the `DemoWebSingle` template, and templates such as `DemoApiMulti` or `Toolkit` are there for scaffolding modules of your own.
 
 This matters because a Quantum application is not organized only around one giant `shared/` area. It is organized around:
 

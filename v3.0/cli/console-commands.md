@@ -15,6 +15,7 @@ That means when you run commands such as `php qt serve`, you are using the frame
 The console command system is split across the core framework and the starter project.
 
 ### In `framework`
+
 The core framework provides:
 
 - the base command class: `Quantum\Console\CliCommand`
@@ -29,12 +30,14 @@ The core framework provides:
   - `core:key`
   - `install:toolkit`
   - `cache:clear`
+  - `config:publish`
   - `install:openapi`
   - `cron:run` (See [Cron Scheduling](#cron-scheduling))
   - `install:debugbar`
   - `core:version`
 
 ### In `project`
+
 The starter project adds its own project-level commands under:
 
 ```text
@@ -155,7 +158,7 @@ This loads module routes, builds a route collection, and renders a console table
 
 - `module:generate`
 
-This creates a new module using a selected template such as `DefaultWeb`, `DefaultApi`, `DemoWeb`, or `DemoApi`.
+This creates a new module using a selected template such as `DefaultWeb`, `DefaultApi`, `DemoWebSingle`, or `DemoApiMulti`.
 
 It also updates module configuration after generating the files.
 
@@ -170,7 +173,7 @@ The migrate command also supports:
 
 - optional direction argument such as `down`
 - `--step` option
-- confirmation before destructive rollback behavior
+- a confirmation before a rollback, which `--yes` (`-y`) answers in advance
 
 ## Environment and keys
 
@@ -179,9 +182,27 @@ The migrate command also supports:
 
 These commands help prepare the local project environment.
 
-`core:env` copies `.env.example` to `.env`.
+`core:env` copies `.env.example` to the file of the chosen environment: `.env`, or `.env.staging` with `--env=staging`.
 
-`core:key` generates an `APP_KEY` and writes it into `.env`.
+`core:key` generates an `APP_KEY` and writes it into that same file.
+
+See [Creating the file of an environment](../advanced-features/environment.md#creating-the-file-of-an-environment) for both together.
+
+## Package config
+
+- `config:publish`
+
+Eleven framework packages bring a default config file, and the application needs a file of its own only to change it (see [Package Defaults](../advanced-features/configuration.md#package-defaults)). `config:publish` copies a package's default into the application, ready to edit:
+
+```bash
+php qt config:publish Session
+php qt config:publish Session --module=Web
+php qt config:publish Session -y
+```
+
+- The argument is the package's folder name in the framework, such as `Cache`, `Session` or `ResourceCache`. Letter case does not matter, so `session` works too. A package without a default config is reported as an error.
+- Without `--module`, the files go to `shared/config`. With `--module=Web` (or `-m Web`), they go to `modules/Web/config`, and the module must exist.
+- When a file is already there, the command stops with an error and copies nothing, so a file you edited is not lost by accident. Add `-y` (`--yes`) to overwrite it.
 
 ## Asset publishing and maintenance
 
@@ -200,21 +221,23 @@ For example, `DemoCommand` in `shared/Commands/`:
 
 - extends `CliCommand`
 - uses `install:demo` as its command name
-- defines the `--yes` option
+- defines the `--yes`, `--platform`, and `--profile` options
 - uses confirmation prompts
 - runs multi-step project setup logic
 - coordinates other commands such as:
   - `module:generate`
+  - `install:openapi`
   - `migration:migrate`
   - user/post/comment commands
 
-This is important because it shows that Quantum commands are not limited to tiny one-step actions. They can orchestrate real project workflows.
+This is important because it shows that Quantum commands are not limited to tiny one-step actions. They can orchestrate real project workflows. What the command installs, and how to change it, is on [The demo project](../getting-started/demo.md).
 
 ## Arguments and options
 
 In `CliCommand`, command arguments and options are declared as arrays.
 
 ### Arguments
+
 Argument definitions use values such as:
 
 - `required`
@@ -230,6 +253,7 @@ protected array $args = [
 ```
 
 ### Options
+
 Option definitions use values such as:
 
 - `none`
@@ -257,7 +281,7 @@ That includes:
 - `info()` for success/info output
 - `comment()` for neutral notes
 - `question()` for question-style output
-- `error()` for errors
+- `error()` for errors, which also makes the command exit with status `1` (see [Exit status contract](../packages/console/contracts.md#exit-status-contract))
 - `confirm()` for yes/no confirmation
 
 This makes command code easier to read than manually working with raw Symfony Console output everywhere.
@@ -289,11 +313,13 @@ Tasks are discovered by scanning PHP files within the configured `cron.path` dir
 
 When `cron:run` is invoked, the `CronManager`:
 
-1.  **Task Discovery**: Scans the configured cron directory for task files.
-2.  **Locking Mechanism**: Utilizes `CronLock` to manage task exclusivity.
-    *   **Acquire/Release**: Prevents concurrent execution of the same task.
-3.  **Run Statistics**: Returns an array of execution statistics including `total`, `executed`, `skipped`, `failed`, and `locked` task counts.
-4.  **Bypass**: Use `--force` with `cron:run` to bypass lock acquisition and release.
+1. **Task Discovery**: Scans the configured cron directory for task files.
+2. **Locking Mechanism**: Utilizes `CronLock` to manage task exclusivity.
+    - **Acquire/Release**: Prevents concurrent execution of the same task.
+3. **Run Statistics**: Returns an array of execution statistics including `total`, `executed`, `skipped`, `failed`, and `locked` task counts.
+4. **Bypass**: Use `--force` with `cron:run` to bypass lock acquisition and release.
+
+A failed task makes `cron:run` exit with status `1`; see [`cron:run`](../packages/console/built-in-commands.md#cronrun).
 
 *Note: The scheduler requires a system-level crontab entry to trigger `php qt cron:run` periodically.*
 

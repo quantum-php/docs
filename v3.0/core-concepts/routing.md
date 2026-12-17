@@ -98,7 +98,6 @@ $route->get('post/[id=:num]', 'PostController', 'show');
 $route->get('post/[id1=:num]', 'PostController', 'show');
 ```
 
-
 ### Pattern variations
 
 - **Optional segments**: Append `?` to the segment (e.g., `verify/[code=:any]?`)
@@ -120,6 +119,97 @@ $route->add('verify/[code=:alpha:10]?', 'GET|POST', 'AuthController', 'verify');
 
 The router also exposes helper functions for current route information, including route parameters.
 
+## The language in the URL
+
+A site in English and Spanish often serves the same page at `/en/posts` and `/es/posts`. Write the language part of such a route as `@lang`:
+
+```php
+$route->get('@lang/posts', 'PostController', 'posts');
+```
+
+`@lang` is a route token: a segment whose possible values come from the framework, not from the route. It matches only the languages listed in `supported` of `shared/config/lang.php`:
+
+```php
+'supported' => ['en', 'es'],
+```
+
+When the route matches, the page is shown in that language: `t()` translates into it and `current_lang()` returns it. A language you do not support, such as `/fr/posts`, matches no route and gets the page not found response.
+
+### Make the language optional
+
+Add `?` when the page should also open without a language in its URL:
+
+```php
+$route->get('@lang?/posts', 'PostController', 'posts');
+```
+
+With `en` and `es` supported:
+
+| URL | `@lang/posts` | `@lang?/posts` |
+|---|---|---|
+| `/es/posts` | matches, in Spanish | matches, in Spanish |
+| `/posts` | no match | matches |
+| `/fr/posts` | no match | no match |
+
+For `/posts` the language comes from the browser's `Accept-Language` header, or else from the default language. A supported `lang` query parameter wins over both and over the URL: `/es/posts?lang=en` is shown in English. See [Use request-driven language detection](../packages/lang/usage.md#use-request-driven-language-detection) for the whole order.
+
+### Where the token can stand
+
+The token is a whole segment, and can be used once in a route. These are the common forms:
+
+```php
+// The home page: /, /en and /es
+$route->get('@lang?', 'PageController', 'home');
+
+// With a parameter: /post/7 and /es/post/7
+$route->get('@lang?/post/[id=:num]', 'PostController', 'post');
+
+// After another segment: /archive/es/posts
+$route->get('archive/@lang/posts', 'PostController', 'posts');
+
+// In a group: write it in each route
+$route->group('auth', function ($route) {
+    $route->get('@lang?/my-posts', 'PostManagementController', 'myPosts');
+    $route->post('@lang?/signout', 'AuthController', 'signout');
+})->middlewares(['Auth']);
+```
+
+A module prefix comes before the token. In a module with the prefix `blog`, `@lang?/posts` matches `/blog/posts` and `/blog/es/posts`, but not `/es/blog/posts`.
+
+### The language is not an action argument
+
+The token is kept apart from the route parameters, so the action receives only its own parameters:
+
+```php
+// $route->get('@lang?/post/[id=:num]', 'PostController', 'post');
+
+public function post(string $id): Response
+{
+    return response()->json([
+        'id' => $id,
+        'lang' => current_lang(),
+    ]);
+}
+```
+
+For `/es/post/7`, `$id` is `7` and `current_lang()` returns `es`.
+
+Use `current_lang()` when you need the language of the page. `route_token('lang')` tells you only what the URL says: `es` for `/es/post/7`, and `null` for `/post/7`.
+
+### Declare the home page before a catch-all route
+
+A parameter can match the same text as a language. With only this route, `/es` opens a page named `es`:
+
+```php
+$route->get('@lang?/[page=:alpha]', 'PageController', 'show');
+```
+
+Declare the home page first, so that `/es` reaches it:
+
+```php
+$route->get('@lang?', 'PageController', 'home');
+$route->get('@lang?/[page=:alpha]', 'PageController', 'show');
+```
 
 ## Named routes
 
@@ -133,7 +223,7 @@ Named routes make it easier to refer to important endpoints by intention instead
 
 > **Note**: Route name uniqueness is enforced **per module**, not globally. This allows you to safely use identical route names in different modules.
 
-**Example: Reusing route names**
+### Example: Reusing route names
 
 ```php
 // In the Api module
@@ -143,7 +233,6 @@ $route->get('data', 'ApiController', 'data')->name('list');
 $route->get('list', 'WebController', 'list')->name('list');
 ```
 
-
 ## Route groups
 
 Quantum supports grouping related routes:
@@ -151,7 +240,7 @@ Quantum supports grouping related routes:
 ```php
 $route->group('auth', function ($route) {
     $route->get('my-posts', 'PostManagementController', 'myPosts');
-    $route->get('signout', 'AuthController', 'signout');
+    $route->post('signout', 'AuthController', 'signout');
 })->middlewares(['Auth']);
 ```
 
@@ -200,7 +289,7 @@ Quantum supports both:
 If a route is closure-based, the dispatcher invokes the closure directly.
 If a route uses a controller, the dispatcher instantiates the controller and calls the action method.
 
-**Important**: Both closure handlers and controller actions must return an instance of `Quantum\Http\Response`. 
+**Important**: Both closure handlers and controller actions must return an instance of `Quantum\Http\Response`.
 
 The dispatcher enforces this contract via `requireResponse(...)` and will throw a runtime exception if the handler returns any other type.
 
@@ -217,7 +306,6 @@ $route->get('profile', function() {
     return '...content...'; // String returned, not a Response object
 });
 ```
-
 
 ## Controller lifecycle hooks
 
@@ -258,7 +346,7 @@ The router follows a "first-hit" matching strategy. Route registration order is 
 
 > **Best Practice**: Always declare specific (static) routes before broad (dynamic) or catch-all routes to avoid unexpected dispatch behavior.
 
-**Example: Overlapping routes**
+### Example: Overlapping routes
 
 ```php
 // If this route is declared first, it will always match
@@ -319,4 +407,3 @@ After routing, the next best topics are:
 - [Controllers](controllers.md)
 - [Middleware](middleware.md)
 - [Request Handling](request.md)
-

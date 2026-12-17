@@ -36,11 +36,13 @@ That tells Quantum to boot as a console app instead of as a web app.
 From the upstream console boot flow, this is the basic sequence.
 
 ### 1. `qt` starts the console app
+
 The starter project calls `AppFactory::create(AppType::CONSOLE, __DIR__)`.
 
 That gives Quantum a base directory and tells it to use the console application path.
 
 ### 2. Quantum builds the console adapter
+
 In core, console mode uses `ConsoleAppAdapter`.
 
 Before anything else, it sets up:
@@ -52,6 +54,7 @@ Before anything else, it sets up:
 So `qt` is not a shell wrapper around random scripts. It boots a real console application.
 
 ### 3. Helpers load and core commands are registered
+
 Next, Quantum loads the helper functions and registers the framework's built-in commands from:
 
 ```text
@@ -69,9 +72,11 @@ These include commands such as:
 - `core:key`
 
 ### 4. Quantum loads the project
-Then Quantum loads what commands usually rely on: `.env`, the app config, and the error handler. It also names the console application from `app.name` and `app.version`.
+
+Then Quantum loads what commands usually rely on: the environment file (`.env`, or `.env.<name>` for the environment chosen with `--env` or `APP_ENV`), the app config, and the error handler. It also names the console application from `app.name` and `app.version`.
 
 ### 5. App commands are registered
+
 Last, Quantum registers project-level commands from:
 
 ```text
@@ -86,6 +91,7 @@ That means `qt` can run both:
 - custom commands defined by your project
 
 ### 6. The command is validated and executed
+
 The console app reads the first CLI argument as the command name.
 
 If the command does not exist, Quantum throws ``Command `<name>` is not defined``.
@@ -152,6 +158,19 @@ this is roughly what happens:
 
 The same pattern applies to other commands.
 
+## Running a command in another environment
+
+Every `qt` command accepts `--env`, which names the environment the command runs in:
+
+```bash
+php qt migration:migrate --env=staging
+php qt route:list --env=staging
+```
+
+The option can also come before the command name, and as `--env staging`. The command then loads `.env.staging` instead of `.env`. Without `--env`, the command uses `APP_ENV` and then the project's default, as described in [Choosing the environment](../advanced-features/environment.md#choosing-the-environment).
+
+Because `--env` is a global option of `qt`, a command of your own should not declare its own `env` option: when the two definitions differ, Symfony Console stops with `An option named "env" already exists.`
+
 ## Commands without a working environment
 
 Picture a fresh clone of a project: there is no `.env` yet, and the first thing you run is:
@@ -167,9 +186,11 @@ That command creates `.env` from `.env.example`, so it has to work exactly when 
 
 Once `.env` works again, for example after `php qt core:env --yes` has recreated it from `.env.example`, every command runs as usual.
 
+The same holds for any other environment: `php qt core:env --env=staging` runs while `.env.staging` does not exist yet, and creates it.
+
 Your own commands are registered last ([step 5](#5-app-commands-are-registered)), after the point where the boot stops, so `php qt list` shows only the framework's commands and running one of yours reports the environment error. Which framework commands can run without the environment is set with `CliCommand::$requiresEnvironment`, which `core:env` sets to `false`.
 
-Without a working `.env` the application name is not read from your config, so `php qt list` shows it as `UNKNOWN`.
+Without a working `.env` the application name is not read from your config, so the first line of `php qt list` says `Console Tool` instead of your application's name and version.
 
 ## In one sentence
 
