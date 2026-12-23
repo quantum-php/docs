@@ -66,6 +66,14 @@ The rules for where it redirects, and how the old input is kept, are on [Redirec
 
 `old()` reads one key from the session entry created by `redirectWith()` or `back()`.
 
+The value is what the visitor typed, so `old()` returns it escaped for HTML. Print it as it is, also inside an attribute:
+
+```php
+<input type="text" name="firstname" value="<?= old('firstname') ?>">
+```
+
+Do not escape it again, or the visitor sees `&amp;` where they typed `&`. In a Twig view with `autoescape` on, print it with `{{ old('firstname')|raw }}` for the same reason.
+
 Behavior is intentionally consumptive:
 
 1. if the session key does not exist, returns `null`
@@ -73,7 +81,7 @@ Behavior is intentionally consumptive:
 3. otherwise reads the value
 4. removes that one key from the stored session array
 5. writes the reduced array back into the session
-6. returns the value
+6. returns the value, with every string in it escaped for HTML, also the strings inside an array; other values, such as numbers, are returned unchanged
 
 Practical effect:
 
