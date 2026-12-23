@@ -1,6 +1,6 @@
 # Upgrade Guide
 
-This guide summarizes the changes to make when you upgrade a Quantum project. It has four parts: [3.1 to 3.2](#upgrading-from-31-to-32), [the security update 3.0.4 and 3.1.3](#security-update-304-and-313), [3.0 to 3.1](#upgrading-from-30-to-31) and [2.x to 3.0](#upgrading-from-2x-to-30).
+This guide summarizes the changes to make when you upgrade a Quantum project. It has five parts: [3.1 to 3.2](#upgrading-from-31-to-32), [the security update 3.0.5, 3.1.4 and 3.2.1](#security-update-305-314-and-321), [the security update 3.0.4 and 3.1.3](#security-update-304-and-313), [3.0 to 3.1](#upgrading-from-30-to-31) and [2.x to 3.0](#upgrading-from-2x-to-30).
 
 ## Upgrading from 3.1 to 3.2
 
@@ -650,6 +650,58 @@ Each section above names what it replaces, so go through the ones that concern y
 - An empty value in `.env`, a key with nothing after the `=`, matters only when the key is read with `env_bool()` or `env_int()` and a default.
 
 Finally, open a page with `app.debug` on to check the toolbar, sign in once if you use JWT, and run one `php qt` command.
+
+## Security update: 3.0.5, 3.1.4 and 3.2.1
+
+These releases fix cross-site scripting in modules generated from the demo web templates and the `Toolkit` template, so update as soon as you can: to 3.0.5 on the 3.0 line, to 3.1.4 on the 3.1 line, or to 3.2.1 on the 3.2 line. The [security advisory GHSA-qjxr-4mpw-fvfw](https://github.com/quantum-php/framework/security/advisories/GHSA-qjxr-4mpw-fvfw) describes the problem.
+
+Updating the framework fixes `old()`. The two template fixes reach only modules generated after the update, so make them by hand in the modules you already have.
+
+### 1. `old()` returns its value escaped
+
+`old()` returns what the visitor typed escaped for HTML, also the strings inside an array. Print it as it is: if a view escapes it again, for example with `htmlspecialchars(old('email'))`, or prints it in Twig with `autoescape` on, the visitor sees `&amp;` where they typed `&`. Remove that extra escaping, and in Twig print it with `|raw`. See [Old input helper](packages/http/helpers.md#old-input-helper).
+
+### 2. The single post page of a demo web module
+
+This applies to a module generated from `DemoWeb` (3.0 and 3.1) or from `DemoWebSingle` or `DemoWebMulti` (3.2). In `src/Controllers/PostController.php`, the `post()` action passes the whole post to the view unescaped. Pass only the content unescaped, so the title and the author name are escaped:
+
+```php
+// before
+'post' => new RawParam(current($this->postService->transformData([$post]))),
+
+// after: above setParams()
+$postData = current($this->postService->transformData([$post]));
+$postData['content'] = new RawParam($postData['content']);
+
+// and in setParams()
+'post' => $postData,
+```
+
+### 3. The database page of a Toolkit module
+
+In `src/Views/partials/database-row.php`, escape each table cell, and encode the row id in the delete URL:
+
+```php
+// before
+<td><?= $row->$column ?></td>
+
+// after
+<td><?= htmlspecialchars((string) $row->$column) ?></td>
+```
+
+```php
+// before
+'/database/delete?id=' . $row->id . '&tableName='
+
+// after
+'/database/delete?id=' . rawurlencode((string) $row->id) . '&tableName='
+```
+
+### 4. Check the update
+
+- submit a form with a mistake in it, and check that what you typed comes back unchanged, with `&` and `"` shown as typed
+- open a post whose title contains `<b>` and check that the tag is shown as text
+- open a table on the Toolkit database page and delete a row
 
 ## Security update: 3.0.4 and 3.1.3
 
