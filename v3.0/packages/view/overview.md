@@ -40,6 +40,8 @@ That applies to:
 - arrays containing strings
 - object properties containing strings
 
+Each value is escaped once: a value a page passes on to a partial is not escaped again. See [Escaping boundary](architecture.md#escaping-boundary).
+
 If you need trusted HTML to pass through unchanged, wrap that value in `RawParam` or create it with `raw_param()`.
 
 ## Important constraints

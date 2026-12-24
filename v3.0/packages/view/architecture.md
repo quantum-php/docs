@@ -52,16 +52,18 @@ It merges params into the shared param bag and renders the requested file. It do
 
 ## Escaping boundary
 
-Before each render, the package recursively escapes strings with `htmlspecialchars(..., ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')`.
+Picture a page that lists posts and renders each one with a card partial. The page gets `$post` with its title already escaped and passes it on with `partial('post/partials/post-item', ['post' => $post])`. The card has to print the title escaped once, not twice.
 
-Practical effect:
+Before each render, the package escapes the params with `htmlspecialchars(..., ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')`: strings, the strings inside arrays, and the public properties of objects. A value wrapped in `RawParam` reaches the template as it is.
 
-- normal strings are safe by default for HTML output
-- nested arrays are escaped too
-- object properties are escaped in place
-- raw values must be marked intentionally
+To escape each value once, the `View` instance remembers every string it produced by escaping. When such a string comes back, for example because a page passed it on to a partial, it is printed as it is. That is safe: escaping leaves no `<`, `>` or quotes in it. Any other string is escaped. The list lasts as long as the shared `View` instance, and `flushParams()` keeps it.
 
-Because object properties are updated during filtering, do not pass reusable mutable objects if you need to preserve their original string values elsewhere.
+Objects are escaped in place: their public string properties are replaced with the escaped text, so the object you passed holds escaped values after the render. Each object is handled once per render, and only properties whose value changes are written. An object that refers to itself renders, and so does a readonly property or an enum case that needs no escaping, such as an `int` id or the case `draft`.
+
+Limits:
+
+- a readonly property or an enum case whose value needs escaping, such as `a&b`, stops the render with PHP's `Error`, because the value cannot be replaced; pass the value itself or an array instead of the object
+- text that is the same as a string the view escaped earlier, such as `I&#039;m` typed by a visitor after `I'm` was escaped, is printed as it is and shows as `I'm`
 
 ## Integration points
 

@@ -33,7 +33,7 @@ This is a shortcut for `view()->renderPartial()`.
 $card = partial('partials/user-card', ['user' => $user]);
 ```
 
-Use it when you need a fragment without the full page pipeline.
+Use it when you need a fragment without the full page pipeline. Values the page passes on are escaped once, not again; see [Escaping boundary](architecture.md#escaping-boundary).
 
 ## `view_param()`
 
