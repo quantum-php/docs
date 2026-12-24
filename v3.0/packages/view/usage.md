@@ -37,6 +37,14 @@ $html = partial('partials/flash', [
 
 This does not require `setLayout()`.
 
+A page can pass its own values on to a partial. They arrive escaped once, as the page has them:
+
+```php
+<?php foreach ($posts as $post): ?>
+    <?= partial('post/partials/post-item', ['post' => $post]) ?>
+<?php endforeach; ?>
+```
+
 ## Pass trusted HTML intentionally
 
 By default, string params are escaped before rendering.
@@ -90,4 +98,4 @@ If you only need a fragment, use `renderPartial()` instead.
 
 ### Passing mutable objects with strings you still need elsewhere
 
-The escaping step updates object string properties before rendering. Pass arrays, DTO copies, or raw values if you need the original object unchanged.
+The escaping step replaces an object's public string properties with their escaped text, once per render. Pass an array or a copy if you need the original object unchanged. See [Escaping boundary](architecture.md#escaping-boundary).
