@@ -1,6 +1,6 @@
 # Upgrade Guide
 
-This guide summarizes the changes to make when you upgrade a Quantum project. It has five parts: [3.1 to 3.2](#upgrading-from-31-to-32), [the security update 3.0.5, 3.1.4 and 3.2.1](#security-update-305-314-and-321), [the security update 3.0.4 and 3.1.3](#security-update-304-and-313), [3.0 to 3.1](#upgrading-from-30-to-31) and [2.x to 3.0](#upgrading-from-2x-to-30).
+This guide summarizes the changes to make when you upgrade a Quantum project. It has six parts: [3.1 to 3.2](#upgrading-from-31-to-32), [the update 3.2.2](#update-322), [the security update 3.0.5, 3.1.4 and 3.2.1](#security-update-305-314-and-321), [the security update 3.0.4 and 3.1.3](#security-update-304-and-313), [3.0 to 3.1](#upgrading-from-30-to-31) and [2.x to 3.0](#upgrading-from-2x-to-30).
 
 ## Upgrading from 3.1 to 3.2
 
@@ -650,6 +650,39 @@ Each section above names what it replaces, so go through the ones that concern y
 - An empty value in `.env`, a key with nothing after the `=`, matters only when the key is read with `env_bool()` or `env_int()` and a default.
 
 Finally, open a page with `app.debug` on to check the toolbar, sign in once if you use JWT, and run one `php qt` command.
+
+## Update 3.2.2
+
+3.2.2 changes how the View package escapes view params, so that each value is escaped once: a value a page passes on to a partial is no longer escaped a second time. See [Escaping boundary](packages/view/architecture.md#escaping-boundary). Most applications need no change.
+
+### 1. Remove hand decoding from partials
+
+**BREAKING:** if a partial decodes a value it got from the page, for example with `htmlspecialchars_decode()` or `html_entity_decode()`, to undo the double escaping, it now prints that value unescaped, and a script in it would run. Remove the decoding:
+
+```php
+// before
+<?= htmlspecialchars_decode($post['title']) ?>
+
+// after
+<?= $post['title'] ?>
+```
+
+### 2. `raw_param()` around values passed on to a partial
+
+Wrapping a value the page already has in `raw_param()` before passing it to a partial still works, and is no longer needed. Modules generated from `DemoWebSingle` or `DemoWebMulti` before 3.2.2 do this in their post views; you can pass the value directly:
+
+```php
+// before
+<?= partial('post/partials/post-item', ['post' => raw_param($post)]) ?>
+
+// after
+<?= partial('post/partials/post-item', ['post' => $post]) ?>
+```
+
+### 3. Check the update
+
+- open a page that shows a title with `'` or `&` in a partial, and check that it shows as typed
+- run your tests and PHPStan
 
 ## Security update: 3.0.5, 3.1.4 and 3.2.1
 
