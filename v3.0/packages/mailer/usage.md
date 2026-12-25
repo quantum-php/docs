@@ -13,7 +13,7 @@ mailer()
     ->send();
 ```
 
-The package does not add a text alternative automatically. Every adapter sends HTML-oriented content.
+Every adapter sends the body as HTML. The package does not add a plain-text alternative.
 
 ## Render the body from a PHP template
 
@@ -33,6 +33,23 @@ mailer()
 ```
 
 The package requires `reset-password.php`, extracts the body array into local variables, and captures the rendered output.
+
+## Escape text a visitor typed
+
+Picture a contact form that emails each message to your support team. The body is HTML, so if the message contains `<a href="https://example.com">Reset your password</a>`, the team receives a working link that looks like it came from your app. The mailer does not escape the body or the template's variables for you, because it cannot tell your markup from the visitor's text.
+
+Escape the visitor's text with `htmlspecialchars()` before it goes into the body:
+
+```php
+mailer()
+    ->setFrom('noreply@example.com', 'Example App')
+    ->setAddress('support@example.com', 'Support')
+    ->setSubject('New contact message')
+    ->setBody('<p>' . htmlspecialchars($message) . '</p>')
+    ->send();
+```
+
+In a template, escape it where it is printed: `<?= htmlspecialchars($message) ?>`.
 
 ## Send through a specific adapter
 
