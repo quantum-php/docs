@@ -41,6 +41,7 @@ The method name is literally `setReplay`, not `setReply`.
 
 ### Runtime behavior
 
+- the body is sent as `text/html` with the `UTF-8` charset
 - in debug mode, PHPMailer's exchange with the SMTP server is recorded in the [transport log](contracts.md#transport-log)
 - array bodies are concatenated with `implode('')`
 - rendered HTML bodies have newline characters stripped before send
