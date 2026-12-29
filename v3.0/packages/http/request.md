@@ -111,7 +111,7 @@ Invalid JSON quietly becomes an empty array because `json_decode(..., true) ?: [
 
 URL-encoded raw body parsing uses the same method gate and requires content type `application/x-www-form-urlencoded`.
 
-The implementation applies `urldecode()` before `parse_str()`. Callers get the parsed array only; there is no separate raw representation.
+The raw body is passed to `parse_str()`, which decodes it once, so a value with an encoded `&`, `=`, `+` or `%` arrives as it was sent. Callers get the parsed array only; there is no separate raw representation.
 
 ### Multipart raw parsing
 
